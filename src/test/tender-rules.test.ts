@@ -4,6 +4,7 @@ import { cleanInn, companyKey } from "@/lib/company-name";
 import { parseKeywords } from "@/lib/niches";
 import { matchKeywords, parseRuDate, passesFilter, type FoundTender } from "@/lib/search-filter";
 import { decodeCp1251, encodeCp1251Query } from "@/lib/sources/cp1251";
+import { radTender } from "@/lib/sources/rad.server";
 import { parseTenderGuruPage } from "@/lib/sources/tenderguru";
 
 const tender = (over: Partial<FoundTender>): FoundTender => ({
@@ -38,6 +39,14 @@ describe("отбор найденных закупок", () => {
     const filter = { ...base, activeOnly: true };
     expect(passesFilter(tender({ deadlineAt: parseRuDate("24.12.2026 10:00") }), filter)).toBe(false);
     expect(passesFilter(tender({ deadlineAt: parseRuDate("15.01.2027 15:00") }), filter)).toBe(true);
+  });
+  it("«только актуальные» убирает закупку, которую площадка пометила завершённой", () => {
+    const done = radTender({ id: 1, purchaseObjectInfo: "Программное обеспечение", status: "contract_finished", requestEndGiveDateTime: null }, "по");
+    const open = radTender({ id: 2, purchaseObjectInfo: "Программное обеспечение", status: "accept", requestEndGiveDateTime: "11.01.2027 09:00", customerShortName: '"ГБОУ ШКОЛА № 151"' }, "по");
+    expect(passesFilter(done!, { ...base, activeOnly: true })).toBe(false);
+    expect(passesFilter(done!, base)).toBe(true);
+    expect(passesFilter(open!, { ...base, activeOnly: true })).toBe(true);
+    expect(open!.customer).toBe("ГБОУ ШКОЛА № 151");
   });
   it("слова-исключения убирают закупку", () => {
     expect(passesFilter(tender({ title: "Разработка проектной документации" }), { ...base, excludeWords: ["проектной"] })).toBe(false);

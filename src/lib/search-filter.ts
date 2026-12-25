@@ -12,6 +12,7 @@ export type FoundTender = {
   status: string;
   description: string;
   searchTerm: string;
+  closed?: boolean; // площадка сообщила, что приём заявок завершён
 };
 
 export type SearchFilter = {
@@ -26,6 +27,7 @@ export function passesFilter(tender: FoundTender, filter: SearchFilter): boolean
     const from = new Date(`${filter.dateFrom}T00:00:00+03:00`).getTime();
     if (new Date(tender.publishedAt).getTime() < from) return false;
   }
+  if (filter.activeOnly && tender.closed) return false;
   if (filter.activeOnly && tender.deadlineAt) {
     if (new Date(tender.deadlineAt).getTime() < filter.now.getTime()) return false;
   }

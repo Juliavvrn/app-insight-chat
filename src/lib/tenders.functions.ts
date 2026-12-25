@@ -7,7 +7,9 @@ import { MAX_KEYWORDS } from "./niches";
 import { AVAILABLE_PLATFORM_IDS } from "./platforms";
 import { matchKeywords, passesFilter } from "./search-filter";
 import { searchB2b } from "./sources/b2b.server";
+import { searchMall } from "./sources/mall.server";
 import { searchOnlinecontract } from "./sources/onlinecontract.server";
+import { searchRad } from "./sources/rad.server";
 import { searchTenderGuru } from "./sources/tenderguru.server";
 import type { SourceResult } from "./sources/types";
 
@@ -26,6 +28,8 @@ const SOURCES: Record<string, (keywords: string[]) => Promise<SourceResult>> = {
   b2b: searchB2b,
   tenderguru: searchTenderGuru,
   onlinecontract: searchOnlinecontract,
+  rad: searchRad,
+  mall: searchMall,
 };
 
 export const runTenderSearch = createServerFn({ method: "POST" })
