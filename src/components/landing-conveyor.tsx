@@ -57,7 +57,7 @@ function BeltScene({ playing, visible }: { playing: boolean; visible: boolean })
     wrapper?.setAttribute("data-belt-gap", String(gap));
   });
   return <>
-    <OrthographicCamera makeDefault position={[2, 3.5, 14]} onUpdate={camera => camera.lookAt(0, 0.7, 0)} zoom={85} near={0.5} far={50} />
+    <OrthographicCamera makeDefault position={[0, 3.5, 14]} onUpdate={camera => camera.lookAt(0, 0.7, 0)} zoom={85} near={0.5} far={50} />
     <directionalLight position={[-4, 8, 6]} intensity={2.5} castShadow shadow-normalBias={0.025} shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-18} shadow-camera-right={18} shadow-camera-top={8} shadow-camera-bottom={-5} />
     <Environment resolution={64}><Lightformer form="rect" intensity={3} position={[0, 6, 1]} rotation={[Math.PI / 2, 0, 0]} scale={[10, 10, 1]} /><Lightformer form="rect" intensity={2} position={[-6, 2, 4]} rotation={[0, Math.PI / 2, 0]} scale={[5, 5, 1]} /></Environment>
     <mesh position={[0, -0.07, 0]} receiveShadow><boxGeometry args={[extent * 2 + 5, 0.22, 1.7]} /><meshStandardMaterial color="#d5d5d5" roughness={0.8} /></mesh>
