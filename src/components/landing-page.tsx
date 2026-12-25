@@ -74,7 +74,7 @@ export default function LandingPage({ signedIn }: { signedIn: boolean }) {
 
         <div className="hero-copy">
           <h1>С кем работаем сегодня?</h1>
-          <p>Находите новые тендеры и узнавайте, когда закупки объявляют ваши действующие клиенты.</p>
+          <p>Находите новые тендеры и узнавайте, когда ваши действующие клиенты объявляют закупки</p>
         </div>
 
         <div className={`box-stage ${boxesFallen ? "box-stage-fallen" : ""}`}>
@@ -120,9 +120,9 @@ export default function LandingPage({ signedIn }: { signedIn: boolean }) {
         ["Все ли подключения уже проверены?", "Нет. Поиск по пяти площадкам предусмотрен в текущей версии. Подключения клиентских баз к реальным аккаунтам Битрикс24, amoCRM и 1С требуют приёмочной проверки."],
       ].map((item, i) => <article className={`faq-item ${faqOpen === i ? "faq-active" : ""}`} key={item[0]}><button type="button" onClick={() => setFaqOpen(faqOpen === i ? null : i)} aria-expanded={faqOpen === i}><span>{item[0]}</span><b>{faqOpen === i ? "−" : "+"}</b></button>{faqOpen === i && <p>{item[1]}</p>}</article>)}</div></div></section>
 
-      <ClientOnly fallback={<div className="conveyor-placeholder" />}><Suspense fallback={<div className="conveyor-placeholder" />}><ConveyorBelt /></Suspense></ClientOnly>
+      <ClientOnly fallback={<div className="conveyor-placeholder" />}><Suspense fallback={<div className="conveyor-placeholder" />}><ConveyorBelt signedIn={signedIn} /></Suspense></ClientOnly>
 
-      <section className="final-cta section-pad"><div className="cta-orbit orbit-one"/><div className="cta-orbit orbit-two"/><div className="section-kicker">НАЧНИТЕ СВОЙ РАБОЧИЙ ДЕНЬ ПО-НОВОМУ</div><h2>С кем работаем сегодня?</h2><p>Найдите закупки своих клиентов и не упускайте новые возможности для бизнеса.</p><a href="#top" className="cta-button">Перейти к началу <span>↑</span></a></section>
+
 
       <footer className="footer"><a className="logo footer-logo" href="#top"><span className="logo-mark"><i/><i/><i/></span><span>клиент<span className="logo-accent">ендер</span></span></a><p>Поиск тендеров и совпадений с клиентской базой.</p><span>© 2026 Клиентендер</span></footer>
     </main>

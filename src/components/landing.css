@@ -47,3 +47,9 @@
  .klientender-landing .entry-panel{top:155px}
  .klientender-landing .interaction-hint,.klientender-landing .rebuild{top:555px}
 }
+.klientender-landing .conveyor-section{padding-top:85px;background:var(--landing-paper)}
+.klientender-landing .conveyor-heading h2{font-family:var(--landing-font);font-size:clamp(40px,4.2vw,56px);font-weight:400;letter-spacing:-2px;line-height:1.1;margin:0 0 22px}
+.klientender-landing .conveyor-heading .cta-button{background:var(--ink);color:var(--landing-paper);min-width:150px;justify-content:center}
+.klientender-landing .conveyor-canvas{height:330px;margin-top:35px}
+.klientender-landing .conveyor-motion-toggle{position:absolute;right:22px;bottom:18px;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--landing-paper);color:var(--muted);cursor:pointer;font-size:16px}
+@media(max-width:650px){.klientender-landing .conveyor-section{padding-top:65px}.klientender-landing .conveyor-canvas{height:265px}.klientender-landing .conveyor-heading h2{font-size:40px}}
