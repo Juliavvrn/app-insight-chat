@@ -57,7 +57,6 @@ const industries = ["ИТ и разработка программ", "Искус
 
 export default function LandingPage({ signedIn }: { signedIn: boolean }) {
   const [boxesFallen, setBoxesFallen] = useState(false);
-  const [sceneKey, setSceneKey] = useState(0);
   const [topple, setTopple] = useState(false);
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
 
@@ -78,10 +77,9 @@ export default function LandingPage({ signedIn }: { signedIn: boolean }) {
         </div>
 
         <div className={`box-stage ${boxesFallen ? "box-stage-fallen" : ""}`}>
-          <div className="entry-layer" inert={!boxesFallen}><EntryForm signedIn={signedIn} /></div>
-          <div className="scene-wrap"><SceneBoundary fallback={<button className="scene-bypass" onClick={() => setBoxesFallen(true)}><ParcelFallback /></button>}><ClientOnly fallback={<ParcelFallback />}><Suspense fallback={<ParcelFallback />}><BoxScene key={sceneKey} topple={topple} onFallen={() => setBoxesFallen(true)} /></Suspense></ClientOnly></SceneBoundary></div>
+          <div className="entry-layer"><EntryForm signedIn={signedIn} /></div>
+          <div className="scene-wrap"><SceneBoundary fallback={<button className="scene-bypass" onClick={() => setBoxesFallen(true)}><ParcelFallback /></button>}><ClientOnly fallback={<ParcelFallback />}><Suspense fallback={<ParcelFallback />}><BoxScene topple={topple} onFallen={() => setBoxesFallen(true)} /></Suspense></ClientOnly></SceneBoundary></div>
           {!boxesFallen && <button type="button" className="interaction-hint" onClick={() => setTopple(true)}><span className="hint-cursor">✳</span> Проведите по коробкам или нажмите, чтобы открыть вход</button>}
-          {boxesFallen && <button className="rebuild" type="button" onClick={() => { setBoxesFallen(false); setTopple(false); setSceneKey(k => k + 1); }}>Сложить коробки снова ↗</button>}
         </div>
         <div className="hero-bottom"><span>Поиск закупок. Совпадения с клиентами. Новые возможности.</span><a href="#about">Узнать о сервисе ↓</a></div>
       </section>
@@ -94,7 +92,7 @@ export default function LandingPage({ signedIn }: { signedIn: boolean }) {
 
       <section className="features-section section-pad" id="possibilities">
         <div className="section-kicker">ВОЗМОЖНОСТИ СЕРВИСА</div><div className="section-heading"><h2>Всё важное для работы<br />с тендерами — <span>в одном месте.</span></h2><p>От первого поиска до понятного списка закупок и совпадений с вашими клиентами.</p></div>
-        <div className="feature-grid">{features.map((f) => <article className="feature-card" key={f.n}><span className="feature-number">{f.n}</span><div className="feature-icon">{["⌕","◎","↗","▤","⌘","↓"][Number(f.n)-1]}</div><h3>{f.title}</h3><p>{f.text}</p></article>)}</div>
+        <div className="feature-grid">{features.map((f) => <article className="feature-card" key={f.n}><span className="feature-number">{f.n}</span><h3>{f.title}</h3><p>{f.text}</p></article>)}</div>
       </section>
 
       <section className="match-section section-pad" id="how"><div className="match-copy"><div className="section-kicker">ГЛАВНОЕ ОТЛИЧИЕ</div><h2>Ваш клиент.<br /><span>Его тендер.</span><br />Ваш следующий шаг.</h2><p>Добавьте клиентскую базу — и сервис сравнит её с заказчиками найденных закупок. Совпадения появятся в отдельном списке вместе с доступными контактами и сведениями о тендере.</p><ul><li>Точное совпадение по ИНН</li><li>Дополнительная проверка по названию компании</li><li>Контактные данные и ответственный менеджер, если они есть в базе</li></ul></div>

@@ -1,7 +1,7 @@
 import { Canvas, type ThreeEvent } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrthographicCamera } from "@react-three/drei";
 import { Physics, RigidBody, CuboidCollider, type RapierRigidBody } from "@react-three/rapier";
-import { useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { ParcelMesh } from "./landing-parcel";
 
@@ -31,6 +31,13 @@ function Parcel({ spec, bodies, activate }: {
   bodies: React.MutableRefObject<(RapierRigidBody | null)[]>;
   activate: (event: ThreeEvent<PointerEvent>, id: number) => void;
 }) {
+  const [released, setReleased] = useState(false);
+  useEffect(() => {
+    if (!released) return;
+    const body = bodies.current[spec.id];
+    body?.setLinvel({ x: (spec.id % 2 ? 1 : -1) * 0.6, y: 1, z: 5 }, true);
+    body?.setAngvel({ x: 1, y: 0.2, z: 0.3 }, true);
+  }, [released, bodies, spec.id]);
 
   return (
     <RigidBody
@@ -38,50 +45,64 @@ function Parcel({ spec, bodies, activate }: {
       position={spec.position}
       rotation={spec.rotation ?? [0, 0, 0]}
       colliders={false}
+      type={released ? "dynamic" : "fixed"}
+      ccd
       mass={2.2}
       friction={0.82}
       restitution={0.12}
       linearDamping={0.28}
       angularDamping={0.34}
-      gravityScale={0}
+      gravityScale={released ? 1 : 0}
       canSleep
     >
       <CuboidCollider args={[spec.size[0] / 2, spec.size[1] / 2, spec.size[2] / 2]} />
-      <ParcelMesh id={spec.id} size={spec.size} onActivate={(event) => activate(event, spec.id)} />
+      <ParcelMesh id={spec.id} size={spec.size} onActivate={(event) => { setReleased(true); activate(event, spec.id); }} />
+      <ReleaseWatcher id={spec.id} bodies={bodies} release={() => setReleased(true)} />
     </RigidBody>
   );
+}
+
+function ReleaseWatcher({ id, bodies, release }: { id: number; bodies: React.MutableRefObject<(RapierRigidBody | null)[]>; release: () => void }) {
+  useFrame(() => { if (bodies.current[id]?.isDynamic()) release(); });
+  return null;
 }
 
 function SceneContents({ onFallen, topple }: { onFallen: () => void; topple: boolean }) {
   const gl = useThree(state => state.gl);
   const renderedFrames = useRef(0);
   const bodies = useRef<(RapierRigidBody | null)[]>([]);
-  const started = useRef(false);
-  const lastHit = useRef(0);
+  const activated = useRef(new Set<number>());
+  const cleared = useRef(new Set<number>());
+  const sequenceClock = useRef(0);
   const revealed = useRef(false);
 
-  useFrame(() => {
-    if (topple && !started.current && bodies.current.filter(Boolean).length === BOXES.length) {
-      started.current = true;
-      bodies.current.forEach((body, id) => {
-        body?.setGravityScale(1, true);
-        body?.applyImpulse({ x: (id % 2 ? 1 : -1) * 5, y: 1.1, z: 3 }, true);
-        body?.applyTorqueImpulse({ x: 1.5, y: 0.3, z: id % 2 ? -1 : 1 }, true);
-      });
-    }
-  });
+  function release(id: number) {
+    const body = bodies.current[id];
+    if (!body || activated.current.has(id)) return;
+    activated.current.add(id);
+    body.setBodyType(0, true);
+    body.setGravityScale(1, true);
+    body.applyImpulse({ x: (id % 2 ? 1 : -1) * 1.2, y: 0.6, z: 5.5 }, true);
+    body.applyTorqueImpulse({ x: 1, y: 0.2, z: id % 2 ? -0.5 : 0.5 }, true);
+  }
 
-  useFrame(() => {
-    if (++renderedFrames.current === 12 && bodies.current.filter(Boolean).length === BOXES.length) gl.domElement.parentElement?.setAttribute("data-scene-ready", "true");
-    if (!started.current || revealed.current) return;
-    let toppled = 0;
-    for (const body of bodies.current) {
-      if (!body) continue;
-      const q = body.rotation();
-      const tilt = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
-      if (tilt > 0.48 || body.translation().y < 0.72) toppled++;
+  useFrame((_, delta) => {
+    const wrapper = gl.domElement.parentElement;
+    if (++renderedFrames.current === 12) wrapper?.setAttribute("data-scene-ready", "true");
+    if (topple) {
+      sequenceClock.current += Math.min(delta, 0.05);
+      if (sequenceClock.current >= 0.65) {
+        const next = BOXES.slice().reverse().find(spec => !activated.current.has(spec.id));
+        if (next) { release(next.id); sequenceClock.current = 0; }
+      }
     }
-    if (toppled >= 5) {
+    for (const id of activated.current) {
+      const body = bodies.current[id];
+      if (body && body.translation().y < -3) cleared.current.add(id);
+    }
+    wrapper?.setAttribute("data-released-boxes", String(activated.current.size));
+    wrapper?.setAttribute("data-cleared-boxes", String(cleared.current.size));
+    if (cleared.current.size === BOXES.length && !revealed.current) {
       revealed.current = true;
       onFallen();
     }
@@ -89,35 +110,7 @@ function SceneContents({ onFallen, topple }: { onFallen: () => void; topple: boo
 
   function activate(event: ThreeEvent<PointerEvent>, id: number) {
     event.stopPropagation();
-    const now = performance.now();
-    if (now - lastHit.current < 48) return;
-    lastHit.current = now;
-
-    if (!started.current) {
-      started.current = true;
-      bodies.current.forEach((body) => body?.setGravityScale(1, true));
-    }
-
-    const body = bodies.current[id];
-    if (!body) return;
-
-    const center = body.translation();
-    const dx = center.x - event.point.x;
-    const dz = center.z - event.point.z;
-    const length = Math.max(Math.hypot(dx, dz), 0.25);
-    const strength = event.type === "pointerover" ? 4 : 2.4;
-
-    body.wakeUp();
-    body.applyImpulse({
-      x: (dx / length) * strength,
-      y: 0.55 + Math.random() * 0.28,
-      z: (dz / length) * strength + 0.42,
-    }, true);
-    body.applyTorqueImpulse({
-      x: (Math.random() - 0.5) * 0.55,
-      y: (Math.random() - 0.5) * 0.7,
-      z: (Math.random() - 0.5) * 0.65,
-    }, true);
+    release(id);
   }
 
   return (
@@ -137,7 +130,7 @@ function SceneContents({ onFallen, topple }: { onFallen: () => void; topple: boo
       />
       <Environment resolution={64}><Lightformer form="rect" intensity={3} position={[0, 6, 1]} rotation={[Math.PI / 2, 0, 0]} scale={[10, 10, 1]} /><Lightformer form="rect" intensity={2} position={[-6, 2, 4]} rotation={[0, Math.PI / 2, 0]} scale={[5, 5, 1]} /></Environment>
 
-      <Physics gravity={[0, -9.81, 0]} timeStep={1 / 60}>
+      <Physics gravity={[0, -9.81, 0]} timeStep={1 / 120} numSolverIterations={12}>
         <RigidBody type="fixed" colliders={false}>
           <CuboidCollider args={[7, 0.2, 5]} position={[0, -6, 0]} />
         </RigidBody>

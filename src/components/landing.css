@@ -39,7 +39,7 @@
  .klientender-landing .final-cta h2{font-size:clamp(22px,5.6vw,36px);letter-spacing:-1px}
 }
 .klientender-landing .box-stage-fallen .scene-wrap canvas{pointer-events:none!important}
-.klientender-landing .box-stage-fallen .entry-layer{z-index:3;pointer-events:none}
+.klientender-landing .box-stage-fallen .entry-layer{pointer-events:none}
 .klientender-landing .box-stage-fallen .entry-panel{pointer-events:auto}
 .klientender-landing .box-stage-fallen .scene-wrap *{pointer-events:none!important}
 @media(max-width:650px){
@@ -53,3 +53,8 @@
 .klientender-landing .conveyor-canvas{height:330px;margin-top:35px}
 .klientender-landing .conveyor-motion-toggle{position:absolute;right:22px;bottom:18px;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--landing-paper);color:var(--muted);cursor:pointer;font-size:16px}
 @media(max-width:650px){.klientender-landing .conveyor-section{padding-top:65px}.klientender-landing .conveyor-canvas{height:265px}.klientender-landing .conveyor-heading h2{font-size:40px}}
+
+.klientender-landing .entry-layer{z-index:1;pointer-events:none}
+.klientender-landing .entry-panel{pointer-events:auto}
+.klientender-landing .conveyor-heading h2{white-space:nowrap;font-size:clamp(24px,4.2vw,56px)}
+@media(max-width:650px){.klientender-landing .conveyor-heading h2{font-size:clamp(22px,6vw,39px);letter-spacing:-1px}}
