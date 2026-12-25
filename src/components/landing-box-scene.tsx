@@ -14,15 +14,16 @@ type BoxSpec = {
 
 // Fixed initial coordinates make the pile deterministic on every page load.
 const BOXES: BoxSpec[] = [
-  { id: 0, position: [-1.17, 0.52, 0.05], size: [1.12, 0.82, 0.86] },
-  { id: 1, position: [0, 0.52, 0.05], size: [1.12, 0.82, 0.86] },
-  { id: 2, position: [1.17, 0.52, 0.05], size: [1.12, 0.82, 0.86] },
-  { id: 3, position: [0, 1.36, 0.05], size: [1.12, 0.82, 0.86] },
-  { id: 4, position: [-0.78, 2.20, 0.02], size: [1.08, 0.82, 0.84] },
-  { id: 5, position: [0.39, 2.20, 0.02], size: [1.08, 0.82, 0.84] },
-  { id: 6, position: [0, 3.04, 0.02], size: [1.08, 0.82, 0.84] },
-  { id: 7, position: [-0.40, 3.88, 0], size: [1.04, 0.82, 0.82] },
-  { id: 8, position: [0.38, 4.70, 0], size: [0.96, 0.78, 0.78] },
+  { id: 0, position: [-1.68, 0.6, 0], size: [1.12, 1.12, 1.02] },
+  { id: 1, position: [-0.56, 0.6, 0], size: [1.12, 1.12, 1.02] },
+  { id: 2, position: [0.56, 0.6, 0], size: [1.12, 1.12, 1.02] },
+  { id: 3, position: [1.68, 0.6, 0], size: [1.12, 1.12, 1.02] },
+  { id: 4, position: [-1.12, 1.72, 0], size: [1.12, 1.12, 1.02] },
+  { id: 5, position: [0, 1.72, 0], size: [1.12, 1.12, 1.02] },
+  { id: 6, position: [1.12, 1.72, 0], size: [1.12, 1.12, 1.02] },
+  { id: 7, position: [-0.56, 2.84, 0], size: [1.12, 1.12, 1.02] },
+  { id: 8, position: [0.56, 2.84, 0], size: [1.12, 1.12, 1.02] },
+  { id: 9, position: [0, 3.96, 0], size: [1.12, 1.12, 1.02] },
 ];
 
 function makeLabelTexture(id: number) {
@@ -30,7 +31,7 @@ function makeLabelTexture(id: number) {
   canvas.width = 512;
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#c87936";
+  ctx.fillStyle = id % 2 ? "#c97e3d" : "#d48c49";
   ctx.fillRect(0, 0, 512, 512);
 
   // Subtle corrugated-cardboard grain.
@@ -41,12 +42,14 @@ function makeLabelTexture(id: number) {
     ctx.fillRect(x, y, 1 + Math.random() * 3, 1);
   }
 
-  ctx.fillStyle = "#171512";
+  ctx.fillStyle = "#452407";
   ctx.fillRect(270, 190, 188, 188);
-  ctx.fillStyle = "#c87936";
+  ctx.fillStyle = "#df9f59";
   ctx.fillRect(302, 220, 42, 128);
   ctx.fillRect(382, 220, 42, 128);
   ctx.fillRect(302, 220, 122, 34);
+  ctx.fillStyle = "#452407";
+  for (let i = 0; i < 3; i++) ctx.fillRect(270 + i * 37, 151, 28, 28);
 
   // Shipping label and barcode.
   ctx.fillStyle = "#f3eee4";
@@ -86,7 +89,7 @@ function Parcel({ spec, bodies, activate }: {
     const top = new THREE.MeshStandardMaterial({ color: "#d18a49", roughness: 0.9 });
     const bottom = new THREE.MeshStandardMaterial({ color: "#995427", roughness: 0.95 });
     const front = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.88 });
-    return [side, side, top, bottom, front, side];
+    return [side, front, top, bottom, front, side];
   }, [texture]);
 
   useEffect(() => () => { texture.dispose(); materials.forEach(m => m.dispose()); }, [texture, materials]);
@@ -120,13 +123,24 @@ function Parcel({ spec, bodies, activate }: {
   );
 }
 
-function SceneContents({ onFallen }: { onFallen: () => void }) {
+function SceneContents({ onFallen, topple }: { onFallen: () => void; topple: boolean }) {
   const gl = useThree(state => state.gl);
   const renderedFrames = useRef(0);
   const bodies = useRef<(RapierRigidBody | null)[]>([]);
   const started = useRef(false);
   const lastHit = useRef(0);
   const revealed = useRef(false);
+
+  useFrame(() => {
+    if (topple && !started.current && bodies.current.filter(Boolean).length === BOXES.length) {
+      started.current = true;
+      bodies.current.forEach((body, id) => {
+        body?.setGravityScale(1, true);
+        body?.applyImpulse({ x: (id % 2 ? 1 : -1) * 5, y: 1.1, z: 3 }, true);
+        body?.applyTorqueImpulse({ x: 1.5, y: 0.3, z: id % 2 ? -1 : 1 }, true);
+      });
+    }
+  });
 
   useFrame(() => {
     if (++renderedFrames.current === 12 && bodies.current.filter(Boolean).length === BOXES.length) gl.domElement.parentElement?.setAttribute("data-scene-ready", "true");
@@ -162,7 +176,7 @@ function SceneContents({ onFallen }: { onFallen: () => void }) {
     const dx = center.x - event.point.x;
     const dz = center.z - event.point.z;
     const length = Math.max(Math.hypot(dx, dz), 0.25);
-    const strength = event.type === "pointerover" ? 1.9 : 0.9;
+    const strength = event.type === "pointerover" ? 4 : 2.4;
 
     body.wakeUp();
     body.applyImpulse({
@@ -196,7 +210,7 @@ function SceneContents({ onFallen }: { onFallen: () => void }) {
 
       <Physics gravity={[0, -9.81, 0]} timeStep={1 / 60}>
         <RigidBody type="fixed" colliders={false}>
-          <CuboidCollider args={[7, 0.2, 5]} position={[0, -0.16, 0]} />
+          <CuboidCollider args={[7, 0.2, 5]} position={[0, -6, 0]} />
         </RigidBody>
 
         {BOXES.map((spec) => (
@@ -209,7 +223,7 @@ function SceneContents({ onFallen }: { onFallen: () => void }) {
   );
 }
 
-export default function BoxScene({ onFallen }: { onFallen: () => void }) {
+export default function BoxScene({ onFallen, topple }: { onFallen: () => void; topple: boolean }) {
   return (
     <Canvas
       shadows
@@ -219,8 +233,13 @@ export default function BoxScene({ onFallen }: { onFallen: () => void }) {
         gl.setClearColor("#ffffff", 0);
       }}
     >
-      <OrthographicCamera makeDefault position={[7.6, 6.3, 10]} onUpdate={camera => camera.lookAt(0, 2.2, 0)} zoom={65} near={0.5} far={50} />
-      <SceneContents onFallen={onFallen} />
+      <ParcelCamera />
+      <SceneContents onFallen={onFallen} topple={topple} />
     </Canvas>
   );
+}
+
+function ParcelCamera() {
+  const width = useThree(state => state.size.width);
+  return <OrthographicCamera makeDefault position={[2, 3.5, 14]} onUpdate={camera => camera.lookAt(0, 2.2, 0)} zoom={Math.min(105, width / 5.5)} near={0.5} far={50} />;
 }

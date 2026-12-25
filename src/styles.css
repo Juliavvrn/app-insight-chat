@@ -82,6 +82,13 @@
 }
 
 :root {
+  --landing-ink: oklch(0.2 0 0);
+  --landing-muted: oklch(0.5 0 0);
+  --landing-paper: oklch(1 0 0);
+  --landing-line: oklch(0.83 0 0);
+  --landing-soft: oklch(0.975 0 0);
+  --landing-cardboard: oklch(0.67 0.12 57);
+  --landing-font: Arial, Helvetica, sans-serif;
   --radius: 0.5rem;
   --background: oklch(0.985 0.006 95);
   --foreground: oklch(0.22 0.03 165);

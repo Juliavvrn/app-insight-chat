@@ -1,5 +1,35 @@
 import { ClientOnly, Link } from "@tanstack/react-router";
-import { Component, lazy, Suspense, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useState, type ReactNode, type FormEvent } from "react";
+import { supabase } from "@/integrations/supabase/client";
+
+function EntryForm({ signedIn }: { signedIn: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      const result = await supabase.auth.signInWithPassword({ email: String(fields.get("email") ?? ""), password: String(fields.get("password") ?? "") });
+      if (result.error) setError("Не удалось войти. Проверьте почту и пароль.");
+    } catch {
+      setError("Не удалось войти. Попробуйте ещё раз.");
+    } finally { setBusy(false); }
+  }
+  return <section className="entry-panel" id="entry" aria-label="Личный кабинет">
+    {signedIn ? <Link className="entry-submit entry-link" to="/tenders">Открыть кабинет →</Link> : <>
+      <form className="entry-form" onSubmit={submit}>
+        <input aria-label="Электронная почта" name="email" type="email" autoComplete="email" placeholder="Электронная почта" required />
+        <input aria-label="Пароль" name="password" type="password" autoComplete="current-password" placeholder="Пароль" required />
+        {error && <p className="entry-notice" role="alert">{error}</p>}
+        <button className="entry-submit" type="submit" disabled={busy}>{busy ? "Входим…" : "Войти в кабинет"} <span>→</span></button>
+      </form>
+      <Link className="entry-register" to="/auth">Создать аккаунт</Link>
+      <Link className="entry-switch" to="/auth">Другие способы входа</Link>
+    </>}
+  </section>;
+}
 
 const BoxScene = lazy(() => import("./landing-box-scene"));
 const ConveyorBelt = lazy(() => import("./landing-conveyor"));
@@ -28,6 +58,7 @@ const industries = ["ИТ и разработка программ", "Искус
 export default function LandingPage({ signedIn }: { signedIn: boolean }) {
   const [boxesFallen, setBoxesFallen] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
+  const [topple, setTopple] = useState(false);
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
 
   return (
@@ -38,27 +69,20 @@ export default function LandingPage({ signedIn }: { signedIn: boolean }) {
           <nav className="nav-links" aria-label="Главное меню">
             <a href="#possibilities">Возможности</a><a href="#how">Как это работает</a><a href="#for-whom">Кому подходит</a><a href="#questions">Вопросы</a>
           </nav>
-          {signedIn ? <Link to="/tenders" className="top-login">Открыть кабинет <span>↗</span></Link> : <button type="button" className="top-login" onClick={() => setBoxesFallen(true)}>Войти <span>↗</span></button>}
+          {signedIn ? <Link to="/tenders" className="top-login">Открыть кабинет <span>↗</span></Link> : <button type="button" className="top-login" onClick={() => setTopple(true)}>Войти <span>↗</span></button>}
         </header>
 
         <div className="hero-copy">
-          <div className="hero-label"><span className="live-dot" /> Поиск тендеров и закупок для вашего бизнеса</div>
-          <h1>С кем работаем<br /><em>сегодня?</em></h1>
+          <h1>С кем работаем сегодня?</h1>
           <p>Находите новые тендеры и узнавайте, когда закупки объявляют ваши действующие клиенты.</p>
         </div>
 
         <div className={`box-stage ${boxesFallen ? "box-stage-fallen" : ""}`}>
-          <div className="stage-glow" />
-          <div className="scene-wrap"><SceneBoundary fallback={<ParcelFallback />}><ClientOnly fallback={<ParcelFallback />}><Suspense fallback={<ParcelFallback />}><BoxScene key={sceneKey} onFallen={() => setBoxesFallen(true)} /></Suspense></ClientOnly></SceneBoundary></div>
-          {!boxesFallen && <button type="button" className="interaction-hint" onClick={() => setBoxesFallen(true)}><span className="hint-cursor">✳</span> Проведите по коробкам или нажмите, чтобы открыть вход</button>}
-          {boxesFallen && <button className="rebuild" type="button" onClick={() => { setBoxesFallen(false); setSceneKey(k => k + 1); }}>Сложить коробки снова ↗</button>}
+          <div className="entry-layer" inert={!boxesFallen}><EntryForm signedIn={signedIn} /></div>
+          <div className="scene-wrap"><SceneBoundary fallback={<button className="scene-bypass" onClick={() => setBoxesFallen(true)}><ParcelFallback /></button>}><ClientOnly fallback={<ParcelFallback />}><Suspense fallback={<ParcelFallback />}><BoxScene key={sceneKey} topple={topple} onFallen={() => setBoxesFallen(true)} /></Suspense></ClientOnly></SceneBoundary></div>
+          {!boxesFallen && <button type="button" className="interaction-hint" onClick={() => setTopple(true)}><span className="hint-cursor">✳</span> Проведите по коробкам или нажмите, чтобы открыть вход</button>}
+          {boxesFallen && <button className="rebuild" type="button" onClick={() => { setBoxesFallen(false); setTopple(false); setSceneKey(k => k + 1); }}>Сложить коробки снова ↗</button>}
         </div>
-
-        {boxesFallen && <section className="entry-panel entry-visible" id="entry" aria-label="Личный кабинет">
-          <div className="entry-intro"><span className="entry-overline">ЛИЧНЫЙ КАБИНЕТ</span><h2>{signedIn ? "Продолжим работу?" : "С возвращением"}</h2><p>{signedIn ? "Ваши закупки и клиенты — в кабинете." : "Войдите или создайте аккаунт, чтобы начать работу с закупками."}</p></div>
-          <Link className="entry-submit entry-link" to={signedIn ? "/tenders" : "/auth"}>{signedIn ? "Открыть кабинет" : "Войти в кабинет"}<span>→</span></Link>
-          {!signedIn && <><Link className="entry-register" to="/auth">Создать аккаунт ↗</Link><p className="entry-switch">Вход по почте, через Google или Lovable.<br />Регистрация компании, ИП или частного лица.</p></>}
-        </section>}
         <div className="hero-bottom"><span>Поиск закупок. Совпадения с клиентами. Новые возможности.</span><a href="#about">Узнать о сервисе ↓</a></div>
       </section>
 
@@ -98,7 +122,7 @@ export default function LandingPage({ signedIn }: { signedIn: boolean }) {
 
       <ClientOnly fallback={<div className="conveyor-placeholder" />}><Suspense fallback={<div className="conveyor-placeholder" />}><ConveyorBelt /></Suspense></ClientOnly>
 
-      <section className="final-cta section-pad"><div className="cta-orbit orbit-one"/><div className="cta-orbit orbit-two"/><div className="section-kicker">НАЧНИТЕ СВОЙ РАБОЧИЙ ДЕНЬ ПО-НОВОМУ</div><h2>С кем работаем<br /><em>сегодня?</em></h2><p>Найдите закупки своих клиентов и не упускайте новые возможности для бизнеса.</p><a href="#top" className="cta-button">Перейти к началу <span>↑</span></a></section>
+      <section className="final-cta section-pad"><div className="cta-orbit orbit-one"/><div className="cta-orbit orbit-two"/><div className="section-kicker">НАЧНИТЕ СВОЙ РАБОЧИЙ ДЕНЬ ПО-НОВОМУ</div><h2>С кем работаем сегодня?</h2><p>Найдите закупки своих клиентов и не упускайте новые возможности для бизнеса.</p><a href="#top" className="cta-button">Перейти к началу <span>↑</span></a></section>
 
       <footer className="footer"><a className="logo footer-logo" href="#top"><span className="logo-mark"><i/><i/><i/></span><span>клиент<span className="logo-accent">ендер</span></span></a><p>Поиск тендеров и совпадений с клиентской базой.</p><span>© 2026 Клиентендер</span></footer>
     </main>

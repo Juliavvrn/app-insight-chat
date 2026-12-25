@@ -1,6 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { toast } from "sonner";
 
 import { Brand } from "@/components/brand";
@@ -86,7 +85,7 @@ function AuthPage() {
     }
   }
 
-  async function oauth(provider: "google" | "lovable") {
+  async function oauth(provider: "google") {
     const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
     if (result.redirected) return;
     if (result.error) return void toast.error("Не удалось войти. Попробуйте ещё раз.");
@@ -171,10 +170,6 @@ function AuthPage() {
               >
                 <GoogleLogo />
                 Продолжить с Google
-              </Button>
-              <Button type="button" variant="outline" className="w-full" onClick={() => void oauth("lovable")}>
-                <LovableMark className="size-[18px]!" />
-                Продолжить с Lovable
               </Button>
             </div>
           )}
