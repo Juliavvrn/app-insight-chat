@@ -4,7 +4,7 @@ import LandingPage from "@/components/landing-page";
 import landingCss from "@/components/landing.css?url";
 import { supabase } from "@/integrations/supabase/client";
 
-const TITLE = "Клиентендер — поиск тендеров и закупок ваших клиентов";
+const TITLE = "ITender — поиск тендеров и закупок ваших клиентов";
 const DESCRIPTION =
   "Ищите тендеры по площадкам и ключевым словам своей отрасли, выгружайте их в Excel и сразу видьте закупки, которые объявили ваши действующие клиенты.";
 

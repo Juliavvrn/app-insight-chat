@@ -35,7 +35,7 @@ const BoxScene = lazy(() => import("./landing-box-scene"));
 const ConveyorBelt = lazy(() => import("./landing-conveyor"));
 
 function ParcelFallback() {
-  return <div className="parcel-fallback" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map(i => <div className={`parcel parcel-${i}`} key={i}><b>КЛ</b><small>{i === 6 ? "НОВЫЙ ТЕНДЕР" : "КЛИЕНТЕНДЕР"}</small></div>)}</div>;
+  return <div className="parcel-fallback" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map(i => <div className={`parcel parcel-${i}`} key={i}><b>IT</b><small>{i === 6 ? "НОВЫЙ ТЕНДЕР" : "ITENDER"}</small></div>)}</div>;
 }
 class SceneBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
@@ -64,7 +64,7 @@ export default function LandingPage({ signedIn }: { signedIn: boolean }) {
     <main className="klientender-landing">
       <section className="hero" id="top">
         <header className="topbar">
-          <a className="logo" href="#top" aria-label="Клиентендер — на главную"><span className="logo-mark"><i /><i /><i /></span><span>клиент<span className="logo-accent">ендер</span></span></a>
+          <a className="logo" href="#top" aria-label="ITender — на главную"><span className="logo-mark"><i /><i /><i /></span><span>ITender</span></a>
           <nav className="nav-links" aria-label="Главное меню">
             <a href="#possibilities">Возможности</a><a href="#how">Как это работает</a><a href="#for-whom">Кому подходит</a><a href="#questions">Вопросы</a>
           </nav>
@@ -86,7 +86,7 @@ export default function LandingPage({ signedIn }: { signedIn: boolean }) {
 
       <section className="intro-section section-pad" id="about">
         <div className="section-kicker">НЕ ПРОСТО ПОИСК ТЕНДЕРОВ</div>
-        <div className="intro-grid"><h2>Ваши клиенты уже<br />покупают. <span>Узнайте, что.</span></h2><div className="intro-text"><p>«Клиентендер» помогает находить закупки на электронных площадках и сопоставлять заказчиков с вашей клиентской базой.</p><p>Вы видите не только новые возможности рынка, но и тендеры компаний, с которыми уже работаете. Это помогает вовремя связаться с клиентом и обсудить его потребность.</p></div></div>
+        <div className="intro-grid"><h2>Ваши клиенты уже<br />покупают. <span>Узнайте, что.</span></h2><div className="intro-text"><p>«ITender» помогает находить закупки на электронных площадках и сопоставлять заказчиков с вашей клиентской базой.</p><p>Вы видите не только новые возможности рынка, но и тендеры компаний, с которыми уже работаете. Это помогает вовремя связаться с клиентом и обсудить его потребность.</p></div></div>
         <div className="proof-line"><div><strong>21</strong><span>готовое направление<br />для поиска</span></div><div><strong>5</strong><span>площадок, доступных<br />для поиска сейчас</span></div><div><strong>3</strong><span>источника клиентской<br />базы для подключения</span></div><div><strong>1</strong><span>единый список<br />найденных закупок</span></div></div>
       </section>
 
@@ -122,7 +122,7 @@ export default function LandingPage({ signedIn }: { signedIn: boolean }) {
 
 
 
-      <footer className="footer"><a className="logo footer-logo" href="#top"><span className="logo-mark"><i/><i/><i/></span><span>клиент<span className="logo-accent">ендер</span></span></a><p>Поиск тендеров и совпадений с клиентской базой.</p><span>© 2026 Клиентендер</span></footer>
+      <footer className="footer"><a className="logo footer-logo" href="#top"><span className="logo-mark"><i/><i/><i/></span><span>ITender</span></a><p>Поиск тендеров и совпадений с клиентской базой.</p><span>© 2026 ITender</span></footer>
     </main>
   );
 }

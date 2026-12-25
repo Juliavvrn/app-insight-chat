@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/integrations")({
       context.queryClient.ensureQueryData(crmConnectionsQuery),
       context.queryClient.ensureQueryData(clientSourceCountsQuery),
     ]),
-  head: () => ({ meta: [{ title: "CRM и 1С — Тендер Монитор" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "CRM и 1С — ITender" }, { name: "description", content: "CRM и 1С в личном кабинете ITender." }, { property: "og:title", content: "CRM и 1С — ITender" }, { property: "og:description", content: "CRM и 1С в личном кабинете ITender." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: IntegrationsPage,
   errorComponent: PageError,
   notFoundComponent: PageNotFound,

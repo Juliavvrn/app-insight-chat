@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/matches")({
   validateSearch: searchSchema,
   loaderDeps: ({ search }) => ({ page: Math.max(1, search.page) }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(matchesQuery(deps.page)),
-  head: () => ({ meta: [{ title: "Совпадения — Тендер Монитор" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Совпадения — ITender" }, { name: "description", content: "Совпадения в личном кабинете ITender." }, { property: "og:title", content: "Совпадения — ITender" }, { property: "og:description", content: "Совпадения в личном кабинете ITender." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: MatchesPage,
   errorComponent: PageError,
   notFoundComponent: PageNotFound,

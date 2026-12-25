@@ -14,10 +14,10 @@ import { ACCOUNT_TYPES, isAccountType, type AccountType } from "@/lib/profile";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Вход — Тендер Монитор" },
-      { name: "description", content: "Вход и регистрация в сервисе поиска тендеров Тендер Монитор." },
-      { property: "og:title", content: "Вход — Тендер Монитор" },
-      { property: "og:description", content: "Вход и регистрация в сервисе поиска тендеров Тендер Монитор." },
+      { title: "Вход — ITender" },
+      { name: "description", content: "Вход и регистрация в сервисе поиска тендеров ITender." },
+      { property: "og:title", content: "Вход — ITender" },
+      { property: "og:description", content: "Вход и регистрация в сервисе поиска тендеров ITender." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -100,8 +100,8 @@ function AuthPage() {
         <Link to="/" className="mb-8 flex justify-center">
           <Brand />
         </Link>
-        <div className="rounded-2xl bg-card p-6 shadow-soft">
-          <h1 className="text-xl font-semibold text-foreground">{title}</h1>
+        <div className="rounded-3xl border border-border bg-card p-6 shadow-soft sm:p-8">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
           <form onSubmit={submit} className="mt-5 space-y-4">
             {mode === "signup" && (
               <>

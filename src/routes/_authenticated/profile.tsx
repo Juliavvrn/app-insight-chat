@@ -14,7 +14,7 @@ import { ACCOUNT_TYPES, isAccountType, normalizeProfile, profileError, type Prof
 
 export const Route = createFileRoute("/_authenticated/profile")({
   loader: ({ context }) => context.queryClient.ensureQueryData(profileQuery),
-  head: () => ({ meta: [{ title: "Профиль — Тендер Монитор" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Профиль — ITender" }, { name: "description", content: "Профиль в личном кабинете ITender." }, { property: "og:title", content: "Профиль — ITender" }, { property: "og:description", content: "Профиль в личном кабинете ITender." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: ProfilePage,
   errorComponent: PageError,
   notFoundComponent: PageNotFound,

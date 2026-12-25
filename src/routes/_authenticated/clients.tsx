@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/clients")({
   validateSearch: searchSchema,
   loaderDeps: ({ search }) => ({ q: search.q ?? "", page: Math.max(1, search.page) }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(clientsQuery(deps)),
-  head: () => ({ meta: [{ title: "Клиенты — Тендер Монитор" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Клиенты — ITender" }, { name: "description", content: "Клиенты в личном кабинете ITender." }, { property: "og:title", content: "Клиенты — ITender" }, { property: "og:description", content: "Клиенты в личном кабинете ITender." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: ClientsPage,
   errorComponent: PageError,
   notFoundComponent: PageNotFound,

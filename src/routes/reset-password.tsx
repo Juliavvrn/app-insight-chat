@@ -11,11 +11,11 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Новый пароль — Тендер Монитор" },
-      { name: "description", content: "Смена пароля в сервисе Тендер Монитор." },
+      { title: "Новый пароль — ITender" },
+      { name: "description", content: "Смена пароля в сервисе ITender." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Новый пароль — Тендер Монитор" },
-      { property: "og:description", content: "Смена пароля в сервисе Тендер Монитор." },
+      { property: "og:title", content: "Новый пароль — ITender" },
+      { property: "og:description", content: "Смена пароля в сервисе ITender." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -53,8 +53,8 @@ function ResetPassword() {
         <Link to="/" className="mb-8 flex justify-center">
           <Brand />
         </Link>
-        <div className="rounded-2xl bg-card p-6 shadow-soft">
-          <h1 className="text-xl font-semibold text-foreground">Новый пароль</h1>
+        <div className="rounded-3xl border border-border bg-card p-6 shadow-soft sm:p-8">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Новый пароль</h1>
           {ready ? (
             <form onSubmit={submit} className="mt-5 space-y-4">
               <div className="space-y-1.5">

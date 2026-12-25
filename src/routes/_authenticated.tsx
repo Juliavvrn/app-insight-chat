@@ -23,7 +23,6 @@ const NAV = [
   { to: "/clients", label: "Клиенты", icon: Users },
   { to: "/matches", label: "Совпадения", icon: Handshake },
   { to: "/integrations", label: "CRM и 1С", icon: Plug },
-  { to: "/profile", label: "Профиль", icon: UserRound },
 ] as const;
 
 function CabinetLayout() {
@@ -44,7 +43,7 @@ function CabinetLayout() {
   return (
     <div className="min-h-screen bg-background pb-28 md:pb-10">
       <header className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-4 px-4 pt-5 sm:px-6 md:grid-cols-[auto_minmax(0,1fr)_auto]">
-        <Link to="/tenders" className="flex min-w-0 items-center gap-3" aria-label="Клиентендер — к тендерам">
+        <Link to="/tenders" className="flex min-w-0 items-center gap-3" aria-label="ITender — к тендерам">
           <Brand compact />
         </Link>
         <nav aria-label="Разделы кабинета" className="hidden justify-self-center rounded-full bg-card p-1 shadow-soft md:flex">
@@ -60,6 +59,7 @@ function CabinetLayout() {
           ))}
         </nav>
         <div className="flex min-w-0 items-center gap-3 justify-self-end">
+          <Link to="/profile" aria-label="Профиль" title="Профиль" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-soft" activeProps={{ className: "bg-primary !text-primary-foreground" }}><UserRound className="size-5" /></Link>
           <span className="hidden max-w-48 truncate text-sm text-muted-foreground xl:block">{userEmail}</span>
           <Button
             variant="ghost"

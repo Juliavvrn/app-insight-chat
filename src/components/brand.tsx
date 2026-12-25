@@ -6,7 +6,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
         <i className="block h-4 w-1.5 rounded-xs bg-foreground/60" />
         <i className="block h-2.5 w-1.5 rounded-xs bg-foreground/30" />
       </span>
-      <span className={compact ? "sr-only sm:not-sr-only" : undefined}>клиентендер</span>
+      <span className={compact ? "sr-only sm:not-sr-only" : undefined}>ITender</span>
     </span>
   );
 }

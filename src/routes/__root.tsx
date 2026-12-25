@@ -17,7 +17,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
+      <div className="w-full max-w-md rounded-3xl border border-border bg-card px-6 py-12 text-center shadow-soft">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Страница не найдена</h2>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -26,7 +26,7 @@ function NotFoundComponent() {
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             На главную
           </Link>
@@ -45,7 +45,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
+      <div className="w-full max-w-md rounded-3xl border border-border bg-card px-6 py-12 text-center shadow-soft">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           Страница не загрузилась
         </h1>
@@ -58,13 +58,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Повторить
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center justify-center rounded-full border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
             На главную
           </a>
@@ -82,10 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Тендер Монитор — поиск тендеров по площадкам" },
+      { title: "ITender — поиск тендеров по площадкам" },
       { name: "description", content: "Поиск тендеров по площадкам, выгрузка в Excel и сопоставление закупок с вашими клиентами." },
-      { name: "author", content: "Тендер Монитор" },
-      { property: "og:title", content: "Тендер Монитор — поиск тендеров по площадкам" },
+      { name: "author", content: "ITender" },
+      { property: "og:title", content: "ITender — поиск тендеров по площадкам" },
       { property: "og:description", content: "Поиск тендеров по площадкам, выгрузка в Excel и сопоставление закупок с вашими клиентами." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

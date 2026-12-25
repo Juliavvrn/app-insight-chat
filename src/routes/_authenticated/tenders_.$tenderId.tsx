@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/tenders_/$tenderId")({
       context.queryClient.ensureQueryData(tenderMatchesQuery(params.tenderId)),
     ]);
   },
-  head: () => ({ meta: [{ title: "Карточка тендера — Тендер Монитор" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Карточка тендера — ITender" }, { name: "description", content: "Карточка тендера в личном кабинете ITender." }, { property: "og:title", content: "Карточка тендера — ITender" }, { property: "og:description", content: "Карточка тендера в личном кабинете ITender." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: TenderCard,
   errorComponent: PageError,
   notFoundComponent: PageNotFound,
