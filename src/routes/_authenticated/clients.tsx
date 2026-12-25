@@ -30,10 +30,16 @@ export const Route = createFileRoute("/_authenticated/clients")({
 
 async function readRows(file: File): Promise<unknown[][]> {
   if (/\.csv$/i.test(file.name)) {
+    // CSV из Excel и 1С часто сохранён в windows-1251, а не в UTF-8.
+    const bytes = await file.arrayBuffer();
+    let text: string;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      text = new TextDecoder("windows-1251").decode(bytes);
+    }
     const { default: Papa } = await import("papaparse");
-    return new Promise((resolve, reject) => {
-      Papa.parse<unknown[]>(file, { skipEmptyLines: true, complete: (result) => resolve(result.data), error: reject });
-    });
+    return Papa.parse<unknown[]>(text.replace(/^\uFEFF/, ""), { skipEmptyLines: true }).data;
   }
   const { readSheet } = await import("read-excel-file/browser");
   return readSheet(file);
