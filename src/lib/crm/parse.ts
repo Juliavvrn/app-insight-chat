@@ -20,6 +20,7 @@ export function safeHttpsUrl(input: string): URL | null {
   }
   const host = url.hostname.toLowerCase();
   if (url.protocol !== "https:" || url.username || url.password) return null;
+  if (host.endsWith(".")) return null;
   if (!host.includes(".") || host.includes(":") || host.startsWith("[") || /^[\d.]+$/.test(host)) return null;
   if (/(^|\.)(localhost|local|internal|lan|home|corp|intranet)$/.test(host)) return null;
   return url;

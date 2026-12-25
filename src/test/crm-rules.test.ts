@@ -6,7 +6,7 @@ import { profileError, type ProfileForm } from "@/lib/profile";
 describe("адрес подключения CRM", () => {
   it("пускает только https-адрес с доменным именем", () => {
     expect(safeHttpsUrl("crm.example.ru/base")?.href).toBe("https://crm.example.ru/base");
-    for (const bad of ["http://crm.example.ru", "https://127.0.0.1/x", "https://localhost/x", "https://[::1]/x", "https://2130706433/", "https://user:pass@crm.example.ru", "https://server.local/base", ""]) {
+    for (const bad of ["http://crm.example.ru", "https://127.0.0.1/x", "https://localhost/x", "https://[::1]/x", "https://2130706433/", "https://user:pass@crm.example.ru", "https://server.local/base", "https://localhost./x", "https://server.local./base", ""]) {
       expect(safeHttpsUrl(bad)).toBeNull();
     }
   });

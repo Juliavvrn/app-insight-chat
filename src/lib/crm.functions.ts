@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { amoBase, bitrixWebhook, onecBase } from "./crm/parse";
+import { amoBase, bitrixWebhook, onecBase, uniqueClients } from "./crm/parse";
 import { decryptSecret, encryptSecret } from "./crm/secret.server";
 import { CrmError, fetchCrmChunk, testCrm, type CrmCredentials } from "./crm/sync.server";
 import type { CrmProvider } from "./crm/providers";
@@ -111,8 +111,10 @@ export const syncCrm = createServerFn({ method: "POST" })
       return fail(failure(data.provider, cause));
     }
 
-    for (let from = 0; from < chunk.clients.length; from += 500) {
-      const records = chunk.clients.slice(from, from + 500).map((item) => ({ ...item, user_id: context.userId, source: data.provider }));
+    // Одна и та же компания может прийти с разных страниц порции — в одном сохранении она должна быть один раз.
+    const clients = uniqueClients(chunk.clients);
+    for (let from = 0; from < clients.length; from += 500) {
+      const records = clients.slice(from, from + 500).map((item) => ({ ...item, user_id: context.userId, source: data.provider }));
       const { error: saveError } = await context.supabase.from("clients").upsert(records, { onConflict: "user_id,name_key,inn" });
       if (saveError) {
         console.error(`[crm:${data.provider}] save`, saveError);
@@ -120,11 +122,11 @@ export const syncCrm = createServerFn({ method: "POST" })
       }
     }
 
-    const total = (data.cursor === 0 ? 0 : connection.last_sync_count) + chunk.clients.length;
+    const total = (data.cursor === 0 ? 0 : connection.last_sync_count) + clients.length;
     const { error: updateError } = await supabaseAdmin
       .from("crm_connections")
       .update({ last_sync_count: total, last_error: "", ...(chunk.done ? { last_sync_at: new Date().toISOString() } : {}) })
       .eq("id", connection.id);
     if (updateError) throw updateError;
-    return { imported: chunk.clients.length, cursor: chunk.cursor, done: chunk.done, error: "" };
+    return { imported: clients.length, cursor: chunk.cursor, done: chunk.done, error: "" };
   });
