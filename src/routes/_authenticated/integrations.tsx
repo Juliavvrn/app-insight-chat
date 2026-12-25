@@ -1,0 +1,236 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState, type FormEvent } from "react";
+import { RefreshCw, Unplug } from "lucide-react";
+import { toast } from "sonner";
+
+import { PageError, PageNotFound } from "@/components/page-states";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { supabase } from "@/integrations/supabase/client";
+import { connectCrm, syncCrm } from "@/lib/crm.functions";
+import { CRM_PROVIDERS, type CrmProviderInfo } from "@/lib/crm/providers";
+import { crmConnectionsQuery } from "@/lib/data-queries";
+import { formatDate } from "@/lib/format";
+
+export const Route = createFileRoute("/_authenticated/integrations")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(crmConnectionsQuery),
+  head: () => ({ meta: [{ title: "CRM и 1С — Тендер Монитор" }, { name: "robots", content: "noindex" }] }),
+  component: IntegrationsPage,
+  errorComponent: PageError,
+  notFoundComponent: PageNotFound,
+});
+
+type Connection = {
+  id: string;
+  provider: string;
+  account_label: string;
+  last_sync_at: string | null;
+  last_sync_count: number;
+  last_error: string;
+};
+
+function IntegrationsPage() {
+  const { data } = useSuspenseQuery(crmConnectionsQuery);
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-xl font-semibold text-foreground">CRM и 1С</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Подключите свою систему — компании из неё попадут в{" "}
+          <Link to="/clients" className="text-primary hover:underline">
+            список клиентов
+          </Link>
+          , а тендеры этих компаний появятся на вкладке «Совпадения». Можно подключить одну систему или несколько. Ключи доступа
+          хранятся в зашифрованном виде и не показываются после сохранения.
+        </p>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        {CRM_PROVIDERS.map((info) => (
+          <ProviderCard key={info.id} info={info} connection={data.find((item) => item.provider === info.id)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProviderCard({ info, connection }: { info: CrmProviderInfo; connection: Connection | undefined }) {
+  const queryClient = useQueryClient();
+  const connectFn = useServerFn(connectCrm);
+  const syncFn = useServerFn(syncCrm);
+  const [form, setForm] = useState({ address: "", login: "", secret: "" });
+  const [loaded, setLoaded] = useState(0);
+
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["crm"] }),
+      queryClient.invalidateQueries({ queryKey: ["clients"] }),
+      queryClient.invalidateQueries({ queryKey: ["matches"] }),
+    ]);
+
+  // Большая база приходит порциями: запрашиваем следующую, пока система не сообщит, что компаний больше нет.
+  const sync = useMutation({
+    mutationFn: async () => {
+      setLoaded(0);
+      let cursor = 0;
+      let total = 0;
+      for (let step = 0; step < 500; step++) {
+        const result = await syncFn({ data: { provider: info.id, cursor } });
+        if (result.error) throw new Error(result.error);
+        total += result.imported;
+        setLoaded(total);
+        if (result.done) return total;
+        cursor = result.cursor;
+      }
+      return total;
+    },
+    onSuccess: (total) => toast.success(`${info.title}: загружено компаний — ${total}`),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Не удалось загрузить компании"),
+    onSettled: refresh,
+  });
+
+  const connect = useMutation({
+    mutationFn: async () => {
+      const result = await connectFn({ data: { provider: info.id, ...form } });
+      if (!result.ok) throw new Error(result.error);
+    },
+    onSuccess: async () => {
+      setForm({ address: "", login: "", secret: "" });
+      toast.success(`${info.title} подключён. Загружаем компании…`);
+      await refresh();
+      sync.mutate();
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Не удалось подключить систему"),
+  });
+
+  const disconnect = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("crm_connections").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success(`${info.title} отключён`);
+      await refresh();
+    },
+    onError: () => toast.error("Не удалось отключить систему"),
+  });
+
+  const field = (key: keyof typeof form) => ({
+    value: form[key],
+    onChange: (event: { target: { value: string } }) => setForm((current) => ({ ...current, [key]: event.target.value })),
+  });
+  const busy = connect.isPending || sync.isPending || disconnect.isPending;
+
+  return (
+    <section className="flex flex-col rounded-lg border border-border bg-card p-5" aria-label={info.title}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold text-foreground">{info.title}</h2>
+        {connection ? <Badge>Подключено</Badge> : <Badge variant="outline">Не подключено</Badge>}
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">{info.about}</p>
+
+      {connection ? (
+        <div className="mt-4 flex flex-1 flex-col gap-4">
+          <dl className="space-y-1.5 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">Аккаунт</dt>
+              <dd className="min-w-0 truncate font-medium text-foreground">{connection.account_label}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">Последняя загрузка</dt>
+              <dd className="text-foreground">{connection.last_sync_at ? formatDate(connection.last_sync_at, true) : "ещё не было"}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">Компаний загружено</dt>
+              <dd className="text-foreground">{sync.isPending ? loaded : connection.last_sync_count}</dd>
+            </div>
+          </dl>
+          {connection.last_error && !sync.isPending && (
+            <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{connection.last_error}</p>
+          )}
+          <div className="mt-auto flex flex-wrap gap-2">
+            <Button onClick={() => sync.mutate()} disabled={busy}>
+              <RefreshCw className={sync.isPending ? "animate-spin" : ""} />
+              {sync.isPending ? "Загружаем…" : "Обновить клиентов"}
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" disabled={busy}>
+                  <Unplug />
+                  Отключить
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Отключить {info.title}?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Ключ доступа будет удалён. Уже загруженные компании останутся в списке клиентов.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Отмена</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => disconnect.mutate(connection.id)}>Отключить</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </div>
+      ) : (
+        <form
+          className="mt-4 flex flex-1 flex-col gap-3"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            connect.mutate();
+          }}
+        >
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+            {info.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          {info.addressLabel && (
+            <div className="space-y-1.5">
+              <Label htmlFor={`${info.id}-address`}>{info.addressLabel}</Label>
+              <Input id={`${info.id}-address`} required maxLength={500} placeholder={info.addressPlaceholder} autoComplete="off" {...field("address")} />
+            </div>
+          )}
+          {info.loginLabel && (
+            <div className="space-y-1.5">
+              <Label htmlFor={`${info.id}-login`}>{info.loginLabel}</Label>
+              <Input id={`${info.id}-login`} required maxLength={200} autoComplete="off" {...field("login")} />
+            </div>
+          )}
+          <div className="space-y-1.5">
+            <Label htmlFor={`${info.id}-secret`}>{info.secretLabel}</Label>
+            <Input
+              id={`${info.id}-secret`}
+              type="password"
+              required
+              maxLength={4000}
+              placeholder={info.secretPlaceholder}
+              autoComplete="new-password"
+              {...field("secret")}
+            />
+          </div>
+          <Button type="submit" className="mt-auto" disabled={busy}>
+            {connect.isPending ? "Проверяем…" : `Подключить ${info.title}`}
+          </Button>
+        </form>
+      )}
+    </section>
+  );
+}

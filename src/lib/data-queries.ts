@@ -107,3 +107,27 @@ export const tenderMatchesQuery = (tenderId: string) =>
       return data;
     },
   });
+
+export const crmConnectionsQuery = queryOptions({
+  queryKey: ["crm"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("crm_connections")
+      .select("id, provider, account_label, last_sync_at, last_sync_count, last_error")
+      .order("provider");
+    if (error) throw error;
+    return data;
+  },
+});
+
+export const profileQuery = queryOptions({
+  queryKey: ["profile"],
+  queryFn: async () => {
+    const { data: session } = await supabase.auth.getSession();
+    const user = session.session?.user;
+    if (!user) throw new Error("Нет активной сессии");
+    const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+    if (error) throw error;
+    return { userId: user.id, email: user.email ?? "", profile: data };
+  },
+});

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
 import { Trash2, Upload } from "lucide-react";
@@ -123,7 +123,12 @@ function ClientsPage() {
         <h1 className="text-xl font-semibold text-foreground">Ваши клиенты</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Загрузите выгрузку компаний из Битрикс24, amoCRM или 1С в формате Excel или CSV. В первой строке должны быть
-          заголовки: «Название» (обязательно), «ИНН», «Контактное лицо», «Телефон», «Email», «Ответственный».
+          заголовки: «Название» (обязательно), «ИНН», «Контактное лицо», «Телефон», «Email», «Ответственный». Чтобы компании
+          загружались прямо из вашей системы,{" "}
+          <Link to="/integrations" className="text-primary hover:underline">
+            подключите CRM или 1С
+          </Link>
+          .
         </p>
         <div className="mt-4">
           <input

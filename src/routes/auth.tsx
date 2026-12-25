@@ -7,8 +7,10 @@ import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
+import { ACCOUNT_TYPES, isAccountType, type AccountType } from "@/lib/profile";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -44,6 +46,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [company, setCompany] = useState("");
+  const [accountType, setAccountType] = useState<AccountType>("company");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -66,7 +69,7 @@ function AuthPage() {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin, data: { full_name: fullName, company_name: company } },
+          options: { emailRedirectTo: window.location.origin, data: { full_name: fullName, company_name: accountType === "company" ? company : "", account_type: accountType } },
         });
         if (error) return void toast.error("Не удалось зарегистрироваться. Проверьте почту и пароль (не короче 6 знаков).");
         if (data.session) await navigate({ to: "/tenders" });
@@ -103,14 +106,35 @@ function AuthPage() {
           <form onSubmit={submit} className="mt-5 space-y-4">
             {mode === "signup" && (
               <>
+                <fieldset>
+                  <legend className="text-sm font-medium text-foreground">Кто регистрируется</legend>
+                  <RadioGroup
+                    className="mt-2 gap-2"
+                    value={accountType}
+                    onValueChange={(value) => {
+                      if (isAccountType(value)) setAccountType(value);
+                    }}
+                  >
+                    {ACCOUNT_TYPES.map((item) => (
+                      <div key={item.id} className="flex items-center gap-2">
+                        <RadioGroupItem id={`reg-${item.id}`} value={item.id} />
+                        <Label htmlFor={`reg-${item.id}`} className="font-normal">
+                          {item.title} <span className="text-muted-foreground">— {item.hint.toLowerCase()}</span>
+                        </Label>
+                      </div>
+                    ))}
+                  </RadioGroup>
+                </fieldset>
                 <div className="space-y-1.5">
                   <Label htmlFor="fullName">Ваше имя</Label>
                   <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} required />
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="company">Компания</Label>
-                  <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} maxLength={200} />
-                </div>
+                {accountType === "company" && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="company">Компания</Label>
+                    <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} maxLength={200} />
+                  </div>
+                )}
               </>
             )}
             <div className="space-y-1.5">

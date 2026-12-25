@@ -57,25 +57,121 @@ export type Database = {
         }
         Relationships: []
       }
+      crm_connections: {
+        Row: {
+          account_label: string
+          created_at: string
+          id: string
+          last_error: string
+          last_sync_at: string | null
+          last_sync_count: number
+          provider: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_label?: string
+          created_at?: string
+          id?: string
+          last_error?: string
+          last_sync_at?: string | null
+          last_sync_count?: number
+          provider: string
+          user_id: string
+        }
+        Update: {
+          account_label?: string
+          created_at?: string
+          id?: string
+          last_error?: string
+          last_sync_at?: string | null
+          last_sync_count?: number
+          provider?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_connections_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_credentials: {
+        Row: {
+          base_url: string
+          connection_id: string
+          login: string
+          secret_encrypted: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_url: string
+          connection_id: string
+          login?: string
+          secret_encrypted: string
+          updated_at?: string
+        }
+        Update: {
+          base_url?: string
+          connection_id?: string
+          login?: string
+          secret_encrypted?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_credentials_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: true
+            referencedRelation: "crm_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
+          account_type: string
           company_name: string
           created_at: string
           full_name: string
           id: string
+          inn: string
+          job_title: string
+          kpp: string
+          legal_address: string
+          ogrn: string
+          phone: string
         }
         ComputedFields: never
         Insert: {
+          account_type?: string
           company_name?: string
           created_at?: string
           full_name?: string
           id: string
+          inn?: string
+          job_title?: string
+          kpp?: string
+          legal_address?: string
+          ogrn?: string
+          phone?: string
         }
         Update: {
+          account_type?: string
           company_name?: string
           created_at?: string
           full_name?: string
           id?: string
+          inn?: string
+          job_title?: string
+          kpp?: string
+          legal_address?: string
+          ogrn?: string
+          phone?: string
         }
         Relationships: []
       }

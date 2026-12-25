@@ -22,6 +22,8 @@ const NAV = [
   { to: "/tenders", label: "Тендеры" },
   { to: "/clients", label: "Клиенты" },
   { to: "/matches", label: "Совпадения" },
+  { to: "/integrations", label: "CRM и 1С" },
+  { to: "/profile", label: "Профиль" },
 ] as const;
 
 function CabinetLayout() {
@@ -46,7 +48,7 @@ function CabinetLayout() {
           <Link to="/tenders">
             <Brand />
           </Link>
-          <nav className="flex items-center gap-1">
+          <nav className="flex flex-wrap items-center gap-1">
             {NAV.map((item) => (
               <Link
                 key={item.to}

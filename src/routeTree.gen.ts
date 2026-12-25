@@ -14,7 +14,9 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedClientsRouteImport } from './routes/_authenticated/clients'
+import { Route as AuthenticatedIntegrationsRouteImport } from './routes/_authenticated/integrations'
 import { Route as AuthenticatedMatchesRouteImport } from './routes/_authenticated/matches'
+import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedTendersRouteImport } from './routes/_authenticated/tenders'
 import { Route as AuthenticatedTendersTenderIdRouteImport } from './routes/_authenticated/tenders_.$tenderId'
 
@@ -42,9 +44,20 @@ const AuthenticatedClientsRoute = AuthenticatedClientsRouteImport.update({
   path: '/clients',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedIntegrationsRoute =
+  AuthenticatedIntegrationsRouteImport.update({
+    id: '/integrations',
+    path: '/integrations',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedMatchesRoute = AuthenticatedMatchesRouteImport.update({
   id: '/matches',
   path: '/matches',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedTendersRoute = AuthenticatedTendersRouteImport.update({
@@ -64,7 +77,9 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/clients': typeof AuthenticatedClientsRoute
+  '/integrations': typeof AuthenticatedIntegrationsRoute
   '/matches': typeof AuthenticatedMatchesRoute
+  '/profile': typeof AuthenticatedProfileRoute
   '/tenders': typeof AuthenticatedTendersRoute
   '/tenders/$tenderId': typeof AuthenticatedTendersTenderIdRoute
 }
@@ -73,7 +88,9 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/clients': typeof AuthenticatedClientsRoute
+  '/integrations': typeof AuthenticatedIntegrationsRoute
   '/matches': typeof AuthenticatedMatchesRoute
+  '/profile': typeof AuthenticatedProfileRoute
   '/tenders': typeof AuthenticatedTendersRoute
   '/tenders/$tenderId': typeof AuthenticatedTendersTenderIdRoute
 }
@@ -84,7 +101,9 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/clients': typeof AuthenticatedClientsRoute
+  '/_authenticated/integrations': typeof AuthenticatedIntegrationsRoute
   '/_authenticated/matches': typeof AuthenticatedMatchesRoute
+  '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/tenders': typeof AuthenticatedTendersRoute
   '/_authenticated/tenders_/$tenderId': typeof AuthenticatedTendersTenderIdRoute
 }
@@ -95,7 +114,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/clients'
+    | '/integrations'
     | '/matches'
+    | '/profile'
     | '/tenders'
     | '/tenders/$tenderId'
   fileRoutesByTo: FileRoutesByTo
@@ -104,7 +125,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/clients'
+    | '/integrations'
     | '/matches'
+    | '/profile'
     | '/tenders'
     | '/tenders/$tenderId'
   id:
@@ -114,7 +137,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/clients'
+    | '/_authenticated/integrations'
     | '/_authenticated/matches'
+    | '/_authenticated/profile'
     | '/_authenticated/tenders'
     | '/_authenticated/tenders_/$tenderId'
   fileRoutesById: FileRoutesById
@@ -163,11 +188,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/integrations': {
+      id: '/_authenticated/integrations'
+      path: '/integrations'
+      fullPath: '/integrations'
+      preLoaderRoute: typeof AuthenticatedIntegrationsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/matches': {
       id: '/_authenticated/matches'
       path: '/matches'
       fullPath: '/matches'
       preLoaderRoute: typeof AuthenticatedMatchesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/profile': {
+      id: '/_authenticated/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/tenders': {
@@ -189,14 +228,18 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteChildren {
   AuthenticatedClientsRoute: typeof AuthenticatedClientsRoute
+  AuthenticatedIntegrationsRoute: typeof AuthenticatedIntegrationsRoute
   AuthenticatedMatchesRoute: typeof AuthenticatedMatchesRoute
+  AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedTendersRoute: typeof AuthenticatedTendersRoute
   AuthenticatedTendersTenderIdRoute: typeof AuthenticatedTendersTenderIdRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedClientsRoute: AuthenticatedClientsRoute,
+  AuthenticatedIntegrationsRoute: AuthenticatedIntegrationsRoute,
   AuthenticatedMatchesRoute: AuthenticatedMatchesRoute,
+  AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedTendersRoute: AuthenticatedTendersRoute,
   AuthenticatedTendersTenderIdRoute: AuthenticatedTendersTenderIdRoute,
 }
