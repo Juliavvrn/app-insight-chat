@@ -90,3 +90,19 @@ describe("загрузка клиентов из файла", () => {
     expect(mapClientRows([["Телефон"], ["123"]]).error).toContain("не найден столбец");
   });
 });
+
+describe("реквизиты заказчика из карточки B2B-Center", () => {
+  it("находит полное название, ИНН и адрес организатора", async () => {
+    const { parseB2bDetails } = await import("@/lib/sources/b2b-detail");
+    const html = String.raw`"2026-12-25T14:03:52+03:00",188270,"Акционерный коммерческий банк \" АК БАРС\"(публичное акционерное общество)","1653001805","165601001","13001745","1021600000124","420066, Россия, г. Казань, Декабристов, 1","market\u002Ftrade"`;
+    expect(parseB2bDetails(html)).toEqual({
+      customerFullName: 'Акционерный коммерческий банк " АК БАРС"(публичное акционерное общество)',
+      customerInn: "1653001805",
+      customerAddress: "420066, Россия, г. Казань, Декабристов, 1",
+    });
+  });
+  it("не выдумывает ИНН, если реквизитов в карточке нет", async () => {
+    const { parseB2bDetails } = await import("@/lib/sources/b2b-detail");
+    expect(parseB2bDetails("<html>Доступно зарегистрированным пользователям 1234567890</html>")).toBeNull();
+  });
+});

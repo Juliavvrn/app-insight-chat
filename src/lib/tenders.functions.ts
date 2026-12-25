@@ -6,6 +6,7 @@ import { companyKey } from "./company-name";
 import { MAX_KEYWORDS } from "./niches";
 import { AVAILABLE_PLATFORM_IDS } from "./platforms";
 import { matchKeywords, passesFilter } from "./search-filter";
+import { loadDetails } from "./sources/details.server";
 import { searchB2b } from "./sources/b2b.server";
 import { searchMall } from "./sources/mall.server";
 import { searchOnlinecontract } from "./sources/onlinecontract.server";
@@ -62,6 +63,8 @@ export const runTenderSearch = createServerFn({ method: "POST" })
             title: row.title,
             customer: row.customer,
             customer_key: companyKey(row.customer),
+            customer_full_name: row.customerFullName ?? "",
+            contact_name: row.contactName ?? "",
             price: row.price,
             region: row.region,
             published_at: row.publishedAt,
@@ -85,4 +88,40 @@ export const runTenderSearch = createServerFn({ method: "POST" })
       }),
     );
     return { reports };
+  });
+
+export type DetailsStatus = "loaded" | "empty" | "unsupported" | "not_found" | "failed";
+
+// Дочитывает с карточки площадки ИНН, полное название и адрес заказчика и сохраняет их в тендер.
+export const loadTenderDetails = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ id: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }): Promise<{ status: DetailsStatus }> => {
+    const { data: tender, error } = await context.supabase
+      .from("tenders")
+      .select("id, platform, url")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!tender) return { status: "not_found" };
+    let result;
+    try {
+      result = await loadDetails(tender.platform, tender.url);
+    } catch (cause) {
+      console.error(`[details:${tender.platform}]`, cause);
+      return { status: "failed" };
+    }
+    if (result.kind === "unsupported") return { status: "unsupported" };
+    const patch =
+      result.kind === "found"
+        ? {
+            customer_inn: result.details.customerInn,
+            customer_full_name: result.details.customerFullName,
+            customer_address: result.details.customerAddress,
+            details_loaded_at: new Date().toISOString(),
+          }
+        : { details_loaded_at: new Date().toISOString() };
+    const { error: saveError } = await context.supabase.from("tenders").update(patch).eq("id", tender.id);
+    if (saveError) throw saveError;
+    return { status: result.kind === "found" ? "loaded" : "empty" };
   });

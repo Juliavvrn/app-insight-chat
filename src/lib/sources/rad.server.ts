@@ -9,6 +9,8 @@ type Procedure = {
   purchaseObjectInfo?: string;
   status?: string;
   customerShortName?: string;
+  customerFullName?: string;
+  responsibleFIO?: string;
   placerShortName?: string;
   maxSum?: string;
   currencyCode?: string;
@@ -46,6 +48,8 @@ export function radTender(item: Procedure, searchTerm: string): FoundTender | nu
     status: accepting ? "Приём заявок" : /[а-я]/i.test(status) ? status : "",
     description: [item.typeName, item.purchaseNumber ? `№ ${item.purchaseNumber}` : ""].filter(Boolean).join(", "),
     searchTerm,
+    ...(unquote(item.customerFullName ?? "") ? { customerFullName: unquote(item.customerFullName ?? "") } : {}),
+    ...(item.responsibleFIO?.trim() ? { contactName: item.responsibleFIO.trim() } : {}),
     ...(item.finishedPurchase === "1" || (!deadlineAt && !accepting) ? { closed: true } : {}),
   };
 }

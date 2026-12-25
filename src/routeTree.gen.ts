@@ -16,6 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedClientsRouteImport } from './routes/_authenticated/clients'
 import { Route as AuthenticatedMatchesRouteImport } from './routes/_authenticated/matches'
 import { Route as AuthenticatedTendersRouteImport } from './routes/_authenticated/tenders'
+import { Route as AuthenticatedTendersTenderIdRouteImport } from './routes/_authenticated/tenders_.$tenderId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -51,6 +52,12 @@ const AuthenticatedTendersRoute = AuthenticatedTendersRouteImport.update({
   path: '/tenders',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedTendersTenderIdRoute =
+  AuthenticatedTendersTenderIdRouteImport.update({
+    id: '/tenders_/$tenderId',
+    path: '/tenders/$tenderId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByFullPath {
   '/clients': typeof AuthenticatedClientsRoute
   '/matches': typeof AuthenticatedMatchesRoute
   '/tenders': typeof AuthenticatedTendersRoute
+  '/tenders/$tenderId': typeof AuthenticatedTendersTenderIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -67,6 +75,7 @@ export interface FileRoutesByTo {
   '/clients': typeof AuthenticatedClientsRoute
   '/matches': typeof AuthenticatedMatchesRoute
   '/tenders': typeof AuthenticatedTendersRoute
+  '/tenders/$tenderId': typeof AuthenticatedTendersTenderIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -77,13 +86,27 @@ export interface FileRoutesById {
   '/_authenticated/clients': typeof AuthenticatedClientsRoute
   '/_authenticated/matches': typeof AuthenticatedMatchesRoute
   '/_authenticated/tenders': typeof AuthenticatedTendersRoute
+  '/_authenticated/tenders_/$tenderId': typeof AuthenticatedTendersTenderIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/auth' | '/reset-password' | '/clients' | '/matches' | '/tenders'
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/clients'
+    | '/matches'
+    | '/tenders'
+    | '/tenders/$tenderId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/reset-password' | '/clients' | '/matches' | '/tenders'
+  to:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/clients'
+    | '/matches'
+    | '/tenders'
+    | '/tenders/$tenderId'
   id:
     | '__root__'
     | '/'
@@ -93,6 +116,7 @@ export interface FileRouteTypes {
     | '/_authenticated/clients'
     | '/_authenticated/matches'
     | '/_authenticated/tenders'
+    | '/_authenticated/tenders_/$tenderId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -153,6 +177,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTendersRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/tenders_/$tenderId': {
+      id: '/_authenticated/tenders_/$tenderId'
+      path: '/tenders/$tenderId'
+      fullPath: '/tenders/$tenderId'
+      preLoaderRoute: typeof AuthenticatedTendersTenderIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
@@ -160,12 +191,14 @@ interface AuthenticatedRouteChildren {
   AuthenticatedClientsRoute: typeof AuthenticatedClientsRoute
   AuthenticatedMatchesRoute: typeof AuthenticatedMatchesRoute
   AuthenticatedTendersRoute: typeof AuthenticatedTendersRoute
+  AuthenticatedTendersTenderIdRoute: typeof AuthenticatedTendersTenderIdRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedClientsRoute: AuthenticatedClientsRoute,
   AuthenticatedMatchesRoute: AuthenticatedMatchesRoute,
   AuthenticatedTendersRoute: AuthenticatedTendersRoute,
+  AuthenticatedTendersTenderIdRoute: AuthenticatedTendersTenderIdRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

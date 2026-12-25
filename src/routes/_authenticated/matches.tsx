@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { PageError, PageNotFound } from "@/components/page-states";
 import { Pager } from "@/components/pager";
+import { StatusSelect } from "@/components/tender-controls";
 import { Badge } from "@/components/ui/badge";
 import { matchesQuery } from "@/lib/data-queries";
 import { formatDate } from "@/lib/format";
@@ -32,7 +33,8 @@ function MatchesPage() {
       <div>
         <h1 className="text-xl font-semibold text-foreground">Тендеры ваших клиентов</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Здесь закупки, у которых заказчик совпал по названию с компанией из вашего списка клиентов. Совпадений: {data.total}.
+          Здесь закупки, у которых заказчик совпал с компанией из вашего списка клиентов: сначала по ИНН, а если ИНН неизвестен — по
+          названию. Совпадение по названию стоит проверить. Совпадений: {data.total}.
         </p>
       </div>
 
@@ -46,7 +48,7 @@ function MatchesPage() {
           <Link to="/tenders" className="text-primary hover:underline">
             поиск тендеров
           </Link>
-          . Заказчика сейчас указывает только B2B-Center.
+          . Заказчика указывают B2B-Center, РАД и часть закупок ЭТП МОЛЛ.
         </div>
       ) : (
         <ul className="space-y-4">
@@ -57,21 +59,47 @@ function MatchesPage() {
             >
               <article className="bg-card p-5">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  {row.match_kind === "inn" ? (
+                    <Badge>Совпал ИНН</Badge>
+                  ) : (
+                    <Badge variant="outline" className="border-highlight bg-highlight-soft text-highlight-foreground">
+                      Совпало название — проверьте
+                    </Badge>
+                  )}
                   <Badge variant="secondary">{platformTitle(row.platform ?? "")}</Badge>
                   <span>Опубликован {formatDate(row.published_at)}</span>
                   <span>Заявки до {formatDate(row.deadline_at, true)}</span>
                 </div>
                 <h2 className="mt-2 text-base font-semibold text-foreground">
-                  <a href={row.url ?? "#"} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">
-                    {row.title}
-                    <ExternalLink className="ml-1 inline size-3.5 text-muted-foreground" />
-                  </a>
+                  {row.tender_id ? (
+                    <Link to="/tenders/$tenderId" params={{ tenderId: row.tender_id }} className="hover:text-primary hover:underline">
+                      {row.title}
+                    </Link>
+                  ) : (
+                    row.title
+                  )}
+                  {row.url && (
+                    <a href={row.url} target="_blank" rel="noreferrer" aria-label="Открыть на площадке" className="ml-1 inline-block align-middle">
+                      <ExternalLink className="size-3.5 text-muted-foreground hover:text-primary" />
+                    </a>
+                  )}
                 </h2>
                 <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                   <div>
                     <dt className="inline text-muted-foreground">Заказчик: </dt>
-                    <dd className="inline">{row.customer}</dd>
+                    <dd className="inline">
+                      {row.customer}
+                      {row.customer_inn ? `, ИНН ${row.customer_inn}` : ""}
+                    </dd>
                   </div>
+                  {(row.tender_contact_name || row.tender_contact_phone || row.tender_contact_email) && (
+                    <div>
+                      <dt className="inline text-muted-foreground">Контакт по закупке: </dt>
+                      <dd className="inline">
+                        {[row.tender_contact_name, row.tender_contact_phone, row.tender_contact_email].filter(Boolean).join(", ")}
+                      </dd>
+                    </div>
+                  )}
                   <div>
                     <dt className="inline text-muted-foreground">Цена: </dt>
                     <dd className="inline">{row.price || "—"}</dd>
@@ -85,6 +113,12 @@ function MatchesPage() {
                 </dl>
                 {row.description && row.description !== row.title && (
                   <p className="mt-3 text-sm text-muted-foreground">{row.description}</p>
+                )}
+                {row.tender_id && (
+                  <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+                    Статус:
+                    <StatusSelect id={row.tender_id} status={row.work_status ?? "new"} />
+                  </div>
                 )}
               </article>
               <aside className="bg-highlight-soft p-5 text-sm">

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { PageError, PageNotFound } from "@/components/page-states";
 import { Pager } from "@/components/pager";
+import { FavoriteButton, StatusSelect } from "@/components/tender-controls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -22,17 +23,26 @@ import { downloadBlob } from "@/lib/download";
 import { formatDate } from "@/lib/format";
 import { MAX_KEYWORDS, NICHES, parseKeywords } from "@/lib/niches";
 import { AVAILABLE_PLATFORM_IDS, PLATFORMS, platformTitle } from "@/lib/platforms";
+import { WORK_STATUSES, workStatusTitle } from "@/lib/tender-status";
 import { runTenderSearch, type PlatformReport } from "@/lib/tenders.functions";
 
 const searchSchema = z.object({
   q: z.string().optional(),
   platform: z.string().optional(),
+  status: z.string().optional(),
+  fav: z.boolean().optional(),
   page: z.number().default(1).catch(1),
 });
 
 export const Route = createFileRoute("/_authenticated/tenders")({
   validateSearch: searchSchema,
-  loaderDeps: ({ search }) => ({ q: search.q ?? "", platform: search.platform ?? "", page: Math.max(1, search.page) }),
+  loaderDeps: ({ search }) => ({
+    q: search.q ?? "",
+    platform: search.platform ?? "",
+    status: search.status ?? "",
+    favorite: search.fav === true,
+    page: Math.max(1, search.page),
+  }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(tendersQuery(deps)),
   head: () => ({ meta: [{ title: "Тендеры — Тендер Монитор" }, { name: "robots", content: "noindex" }] }),
   component: TendersPage,
@@ -230,18 +240,21 @@ function TenderTable() {
       const rows = await fetchAllTenders(filter);
       if (rows.length === 0) return void toast.error("Нет тендеров для выгрузки");
       const { default: writeXlsxFile } = await import("write-excel-file/browser");
-      const head = ["Площадка", "Номер", "Название", "Заказчик", "Цена", "Регион", "Опубликован", "Приём заявок до", "Ниша", "Ключевые слова", "Ссылка"];
+      const head = [
+        "Площадка", "Номер", "Название", "Заказчик", "ИНН заказчика", "Контактное лицо", "Цена", "Регион", "Опубликован",
+        "Приём заявок до", "Ниша", "Ключевые слова", "Статус", "Избранное", "Заметка", "Ссылка",
+      ];
       const sheet = [
         head.map((value) => ({ value, fontWeight: "bold" as const })),
         ...rows.map((row) =>
           [
-            platformTitle(row.platform), row.source_id, row.title, row.customer, row.price, row.region,
-            formatDate(row.published_at, true), formatDate(row.deadline_at, true), row.niche,
-            row.matched_keywords.join("; "), row.url,
+            platformTitle(row.platform), row.source_id, row.title, row.customer, row.customer_inn, row.contact_name, row.price,
+            row.region, formatDate(row.published_at, true), formatDate(row.deadline_at, true), row.niche,
+            row.matched_keywords.join("; "), workStatusTitle(row.work_status), row.is_favorite ? "Да" : "", row.note, row.url,
           ].map((value) => ({ value })),
         ),
       ];
-      const widths = [18, 14, 70, 32, 18, 22, 18, 18, 24, 30, 50];
+      const widths = [18, 14, 70, 32, 16, 28, 18, 22, 18, 18, 24, 30, 14, 12, 40, 50];
       const blob = await writeXlsxFile(sheet, { sheet: "Тендеры", columns: widths.map((width) => ({ width })), stickyRowsCount: 1 }).toBlob();
       downloadBlob(blob, `tenders-${new Date().toISOString().slice(0, 10)}.xlsx`);
     } catch (error) {
@@ -295,6 +308,33 @@ function TenderTable() {
             ))}
           </SelectContent>
         </Select>
+        <Select
+          value={filter.status || "all"}
+          onValueChange={(value) =>
+            void navigate({ to: ".", search: (prev) => ({ ...prev, status: value === "all" ? undefined : value, page: 1 }) })
+          }
+        >
+          <SelectTrigger className="w-40" aria-label="Статус">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Все статусы</SelectItem>
+            {WORK_STATUSES.map((status) => (
+              <SelectItem key={status.id} value={status.id}>
+                {status.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <label className="flex h-9 items-center gap-2 text-sm">
+          <Checkbox
+            checked={filter.favorite}
+            onCheckedChange={(checked) =>
+              void navigate({ to: ".", search: (prev) => ({ ...prev, fav: checked === true ? true : undefined, page: 1 }) })
+            }
+          />
+          Только избранное
+        </label>
         <Button onClick={() => void exportExcel()} disabled={exporting}>
           <Download />
           {exporting ? "Готовим файл…" : "Выгрузить в Excel"}
@@ -303,7 +343,7 @@ function TenderTable() {
 
       {data.rows.length === 0 ? (
         <p className="p-10 text-center text-sm text-muted-foreground">
-          {filter.q || filter.platform
+          {filter.q || filter.platform || filter.status || filter.favorite
             ? "По этим условиям в списке ничего нет."
             : "Список пока пуст. Выберите нишу или введите ключевые слова и нажмите «Найти тендеры»."}
         </p>
@@ -311,22 +351,35 @@ function TenderTable() {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-10" />
               <TableHead className="min-w-80">Тендер</TableHead>
               <TableHead>Заказчик</TableHead>
               <TableHead>Цена</TableHead>
               <TableHead>Опубликован</TableHead>
               <TableHead>Заявки до</TableHead>
+              <TableHead>Статус</TableHead>
               <TableHead className="w-10" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {data.rows.map((row) => (
               <TableRow key={row.id}>
+                <TableCell>
+                  <FavoriteButton id={row.id} favorite={row.is_favorite} />
+                </TableCell>
                 <TableCell className="whitespace-normal">
-                  <a href={row.url} target="_blank" rel="noreferrer" className="font-medium text-foreground hover:text-primary hover:underline">
+                  <Link
+                    to="/tenders/$tenderId"
+                    params={{ tenderId: row.id }}
+                    className="font-medium text-foreground hover:text-primary hover:underline"
+                  >
                     {row.title}
-                    <ExternalLink className="ml-1 inline size-3.5 text-muted-foreground" />
-                  </a>
+                  </Link>
+                  {row.url && (
+                    <a href={row.url} target="_blank" rel="noreferrer" aria-label="Открыть на площадке" className="ml-1 inline-block align-middle">
+                      <ExternalLink className="size-3.5 text-muted-foreground hover:text-primary" />
+                    </a>
+                  )}
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     <Badge variant="secondary">{platformTitle(row.platform)}</Badge>
                     {row.region && <span>{row.region}</span>}
@@ -337,10 +390,16 @@ function TenderTable() {
                     ))}
                   </div>
                 </TableCell>
-                <TableCell className="whitespace-normal">{row.customer || <span className="text-muted-foreground">не указан</span>}</TableCell>
+                <TableCell className="whitespace-normal">
+                  {row.customer || <span className="text-muted-foreground">не указан</span>}
+                  {row.customer_inn && <span className="block text-xs text-muted-foreground">ИНН {row.customer_inn}</span>}
+                </TableCell>
                 <TableCell className="whitespace-nowrap">{row.price || "—"}</TableCell>
                 <TableCell className="whitespace-nowrap">{formatDate(row.published_at)}</TableCell>
                 <TableCell className="whitespace-nowrap">{formatDate(row.deadline_at, true)}</TableCell>
+                <TableCell>
+                  <StatusSelect id={row.id} status={row.work_status} />
+                </TableCell>
                 <TableCell>
                   <Button variant="ghost" size="icon-sm" aria-label="Удалить тендер" disabled={remove.isPending} onClick={() => remove.mutate(row.id)}>
                     <Trash2 />

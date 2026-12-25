@@ -8,6 +8,13 @@
       "when": 1798202341725,
       "tag": "0000_create_profiles_tenders_clients",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798203918385,
+      "tag": "0001_tender_card_inn_matching",
+      "breakpoints": true
     }
   ]
 }

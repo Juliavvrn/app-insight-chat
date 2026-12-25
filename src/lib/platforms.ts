@@ -26,6 +26,9 @@ export const PLATFORMS: Platform[] = [
 
 export const AVAILABLE_PLATFORM_IDS = PLATFORMS.filter((p) => p.available).map((p) => p.id);
 
+// Площадки, с карточки которых можно дочитать ИНН и реквизиты заказчика.
+export const DETAIL_PLATFORM_IDS = ["b2b"];
+
 export function platformTitle(id: string): string {
   return PLATFORMS.find((p) => p.id === id)?.title ?? id;
 }

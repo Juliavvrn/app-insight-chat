@@ -12,6 +12,8 @@ export type FoundTender = {
   status: string;
   description: string;
   searchTerm: string;
+  customerFullName?: string;
+  contactName?: string; // ответственное лицо заказчика, если площадка его показывает
   closed?: boolean; // площадка сообщила, что приём заявок завершён
 };
 

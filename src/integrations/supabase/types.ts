@@ -81,14 +81,23 @@ export type Database = {
       }
       tenders: {
         Row: {
+          contact_email: string
+          contact_name: string
+          contact_phone: string
           created_at: string
           customer: string
+          customer_address: string
+          customer_full_name: string
+          customer_inn: string
           customer_key: string
           deadline_at: string | null
           description: string
+          details_loaded_at: string | null
           id: string
+          is_favorite: boolean
           matched_keywords: string[]
           niche: string
+          note: string
           platform: string
           price: string
           published_at: string | null
@@ -98,17 +107,27 @@ export type Database = {
           title: string
           url: string
           user_id: string
+          work_status: string
         }
         ComputedFields: never
         Insert: {
+          contact_email?: string
+          contact_name?: string
+          contact_phone?: string
           created_at?: string
           customer?: string
+          customer_address?: string
+          customer_full_name?: string
+          customer_inn?: string
           customer_key?: string
           deadline_at?: string | null
           description?: string
+          details_loaded_at?: string | null
           id?: string
+          is_favorite?: boolean
           matched_keywords?: string[]
           niche?: string
+          note?: string
           platform: string
           price?: string
           published_at?: string | null
@@ -118,16 +137,26 @@ export type Database = {
           title: string
           url?: string
           user_id?: string
+          work_status?: string
         }
         Update: {
+          contact_email?: string
+          contact_name?: string
+          contact_phone?: string
           created_at?: string
           customer?: string
+          customer_address?: string
+          customer_full_name?: string
+          customer_inn?: string
           customer_key?: string
           deadline_at?: string | null
           description?: string
+          details_loaded_at?: string | null
           id?: string
+          is_favorite?: boolean
           matched_keywords?: string[]
           niche?: string
+          note?: string
           platform?: string
           price?: string
           published_at?: string | null
@@ -137,6 +166,7 @@ export type Database = {
           title?: string
           url?: string
           user_id?: string
+          work_status?: string
         }
         Relationships: []
       }
@@ -149,19 +179,26 @@ export type Database = {
           client_name: string | null
           contact_name: string | null
           customer: string | null
+          customer_inn: string | null
           deadline_at: string | null
           description: string | null
           email: string | null
+          is_favorite: boolean | null
           manager: string | null
+          match_kind: string | null
           phone: string | null
           platform: string | null
           price: string | null
           published_at: string | null
           region: string | null
+          tender_contact_email: string | null
+          tender_contact_name: string | null
+          tender_contact_phone: string | null
           tender_id: string | null
           title: string | null
           url: string | null
           user_id: string | null
+          work_status: string | null
         }
         ComputedFields: never
         Relationships: []
