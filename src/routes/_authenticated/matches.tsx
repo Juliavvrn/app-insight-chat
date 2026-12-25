@@ -111,8 +111,13 @@ function MatchesPage() {
                     </div>
                   )}
                 </dl>
-                {row.description && row.description !== row.title && (
-                  <p className="mt-3 text-sm text-muted-foreground">{row.description}</p>
+                {row.summary ? (
+                  <div className="mt-3 rounded-md border border-border bg-background p-3">
+                    <p className="text-xs font-medium text-muted-foreground">Кратко о закупке (составлено ИИ по карточке площадки)</p>
+                    <p className="mt-1 whitespace-pre-line text-sm text-foreground">{row.summary}</p>
+                  </div>
+                ) : (
+                  row.description && row.description !== row.title && <p className="mt-3 text-sm text-muted-foreground">{row.description}</p>
                 )}
                 {row.tender_id && (
                   <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">

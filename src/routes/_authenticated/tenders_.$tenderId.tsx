@@ -2,7 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, RefreshCw } from "lucide-react";
+import { ArrowLeft, ExternalLink, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageError, PageNotFound } from "@/components/page-states";
@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { tenderMatchesQuery, tenderQuery } from "@/lib/data-queries";
 import { formatDate } from "@/lib/format";
 import { DETAIL_PLATFORM_IDS, platformTitle } from "@/lib/platforms";
-import { loadTenderDetails } from "@/lib/tenders.functions";
+import { loadTenderDetails, summarizeTenderCard, type SummaryStatus } from "@/lib/tenders.functions";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -31,6 +31,16 @@ export const Route = createFileRoute("/_authenticated/tenders_/$tenderId")({
   errorComponent: PageError,
   notFoundComponent: PageNotFound,
 });
+
+const SUMMARY_PROBLEMS: Partial<Record<SummaryStatus, string>> = {
+  unsupported: "Для этой площадки краткое изложение пока недоступно.",
+  not_found: "Тендер не найден.",
+  no_text: "Площадка не показала описание закупки.",
+  source_failed: "Площадка не ответила. Попробуйте позже.",
+  credits: "Закончился запас запросов к ИИ. Пополните баланс и попробуйте снова.",
+  busy: "Сейчас слишком много запросов. Попробуйте через минуту.",
+  failed: "Не удалось подготовить изложение. Попробуйте ещё раз.",
+};
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
@@ -62,6 +72,20 @@ function TenderCard() {
       ]);
     },
     onError: () => toast.error("Не удалось получить сведения с площадки"),
+  });
+
+  const summarize = useServerFn(summarizeTenderCard);
+  const summary = useMutation({
+    mutationFn: summarize,
+    onSuccess: async ({ status }) => {
+      const problem = SUMMARY_PROBLEMS[status];
+      if (problem) toast.error(problem);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["tenders"] }),
+        queryClient.invalidateQueries({ queryKey: ["matches"] }),
+      ]);
+    },
+    onError: () => toast.error("Не удалось подготовить изложение. Попробуйте ещё раз."),
   });
 
   // При первом открытии карточки один раз дочитываем реквизиты заказчика с площадки.
@@ -117,6 +141,31 @@ function TenderCard() {
               <p className="mt-4 text-sm text-muted-foreground">{tender.description}</p>
             )}
           </section>
+
+          {canLoadDetails && (
+            <section className="rounded-lg border border-border bg-card p-5" aria-label="Кратко о закупке">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-base font-semibold text-foreground">Кратко о закупке</h2>
+                <Button variant="outline" size="sm" disabled={summary.isPending} onClick={() => summary.mutate({ data: { id: tender.id } })}>
+                  <Sparkles />
+                  {summary.isPending ? "Готовим изложение…" : tender.summary ? "Подготовить заново" : "Подготовить изложение"}
+                </Button>
+              </div>
+              {tender.summary ? (
+                <>
+                  <p className="mt-3 whitespace-pre-line text-sm text-foreground">{tender.summary}</p>
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Составлено ИИ по открытой карточке площадки{tender.summary_at ? ` ${formatDate(tender.summary_at, true)}` : ""}.
+                    Документы закупки площадка показывает только после входа — сверяйте условия с ними.
+                  </p>
+                </>
+              ) : (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  ИИ прочитает открытую карточку закупки на площадке и коротко перечислит, что закупают, сроки и условия.
+                </p>
+              )}
+            </section>
+          )}
 
           <section className="rounded-lg border border-border bg-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">

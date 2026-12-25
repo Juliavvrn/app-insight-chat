@@ -120,6 +120,37 @@ export const crmConnectionsQuery = queryOptions({
   },
 });
 
+// Сколько компаний в списке клиентов пришло из каждой системы (по подключению или из файла).
+export const clientSourceCountsQuery = queryOptions({
+  queryKey: ["clients", "sources"],
+  queryFn: async () => {
+    const sources = ["bitrix24", "amocrm", "onec"] as const;
+    const counts = await Promise.all(
+      sources.map(async (source) => {
+        const { count, error } = await supabase.from("clients").select("id", { count: "exact", head: true }).eq("source", source);
+        if (error) throw error;
+        return [source, count ?? 0] as const;
+      }),
+    );
+    return Object.fromEntries(counts) as Record<(typeof sources)[number], number>;
+  },
+});
+
+export const MAX_SAVED_SEARCHES = 20;
+
+export const savedSearchesQuery = queryOptions({
+  queryKey: ["saved-searches"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("saved_searches")
+      .select("id, name, platforms, keywords, exclude_words, niche, active_only")
+      .order("name")
+      .limit(MAX_SAVED_SEARCHES);
+    if (error) throw error;
+    return data;
+  },
+});
+
 export const profileQuery = queryOptions({
   queryKey: ["profile"],
   queryFn: async () => {

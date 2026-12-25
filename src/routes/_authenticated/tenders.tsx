@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
-import { Download, ExternalLink, Search, Trash2 } from "lucide-react";
+import { Bookmark, Download, ExternalLink, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchAllTenders, tendersQuery } from "@/lib/data-queries";
+import { fetchAllTenders, MAX_SAVED_SEARCHES, savedSearchesQuery, tendersQuery } from "@/lib/data-queries";
 import { downloadBlob } from "@/lib/download";
 import { formatDate } from "@/lib/format";
 import { MAX_KEYWORDS, NICHES, parseKeywords } from "@/lib/niches";
@@ -43,7 +43,11 @@ export const Route = createFileRoute("/_authenticated/tenders")({
     favorite: search.fav === true,
     page: Math.max(1, search.page),
   }),
-  loader: ({ context, deps }) => context.queryClient.ensureQueryData(tendersQuery(deps)),
+  loader: ({ context, deps }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(tendersQuery(deps)),
+      context.queryClient.ensureQueryData(savedSearchesQuery),
+    ]),
   head: () => ({ meta: [{ title: "Тендеры — Тендер Монитор" }, { name: "robots", content: "noindex" }] }),
   component: TendersPage,
   errorComponent: PageError,
@@ -70,7 +74,55 @@ function SearchPanel() {
   const [activeOnly, setActiveOnly] = useState(true);
   const [reports, setReports] = useState<PlatformReport[]>([]);
 
+  const { data: saved } = useSuspenseQuery(savedSearchesQuery);
+  const [saveName, setSaveName] = useState("");
+
   const keywords = parseKeywords(keywordsText);
+
+  // Сохранённый поиск запоминает условия; площадки, которые перестали отвечать, при загрузке пропускаются.
+  const save = useMutation({
+    mutationFn: async () => {
+      const name = saveName.trim();
+      if (!name) throw new Error("Дайте поиску название");
+      if (platforms.length === 0) throw new Error("Выберите хотя бы одну площадку");
+      if (keywords.length === 0) throw new Error("Укажите ключевые слова или выберите нишу");
+      if (keywords.length > MAX_KEYWORDS) throw new Error(`За один поиск можно указать до ${MAX_KEYWORDS} ключевых слов`);
+      const exists = saved.some((item) => item.name === name);
+      if (!exists && saved.length >= MAX_SAVED_SEARCHES) throw new Error(`Можно сохранить до ${MAX_SAVED_SEARCHES} поисков. Удалите ненужный.`);
+      const { error } = await supabase.from("saved_searches").upsert(
+        { name, platforms, keywords, exclude_words: parseKeywords(excludeText).slice(0, 30), niche, active_only: activeOnly },
+        { onConflict: "user_id,name" },
+      );
+      if (error) throw new Error("Не удалось сохранить поиск");
+      return exists;
+    },
+    onSuccess: async (exists) => {
+      toast.success(exists ? "Поиск обновлён" : "Поиск сохранён");
+      setSaveName("");
+      await queryClient.invalidateQueries({ queryKey: ["saved-searches"] });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Не удалось сохранить поиск"),
+  });
+
+  const removeSaved = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("saved_searches").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["saved-searches"] }),
+    onError: () => toast.error("Не удалось удалить поиск"),
+  });
+
+  function applySaved(item: (typeof saved)[number]) {
+    setPlatforms(item.platforms.filter((id) => AVAILABLE_PLATFORM_IDS.includes(id)));
+    setNiche(NICHES.some((entry) => entry.id === item.niche) ? item.niche : "");
+    setKeywordsText(item.keywords.join("\n"));
+    setExcludeText(item.exclude_words.join(", "));
+    setActiveOnly(item.active_only);
+    setSaveName(item.name);
+    toast.info(`Условия поиска «${item.name}» подставлены. Нажмите «Найти тендеры».`);
+  }
+
   const run = useMutation({
     mutationFn: search,
     onSuccess: async ({ reports: result }) => {
@@ -191,6 +243,46 @@ function SearchPanel() {
             </Button>
           </div>
         </div>
+      </div>
+
+      <div className="mt-5 border-t border-border pt-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="saveName">Сохранить эти условия как</Label>
+            <Input
+              id="saveName"
+              className="w-64"
+              maxLength={80}
+              value={saveName}
+              onChange={(e) => setSaveName(e.target.value)}
+              placeholder="Например: ИТ-закупки банков"
+            />
+          </div>
+          <Button type="button" variant="outline" disabled={save.isPending} onClick={() => save.mutate()}>
+            <Bookmark />
+            Сохранить поиск
+          </Button>
+        </div>
+        {saved.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Сохранённые поиски">
+            {saved.map((item) => (
+              <li key={item.id} className="flex items-center rounded-md border border-border bg-background text-sm">
+                <button type="button" className="px-3 py-1.5 font-medium text-foreground hover:text-primary" onClick={() => applySaved(item)}>
+                  {item.name}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Удалить поиск «${item.name}»`}
+                  className="border-l border-border px-2 py-1.5 text-muted-foreground hover:text-destructive"
+                  disabled={removeSaved.isPending}
+                  onClick={() => removeSaved.mutate(item.id)}
+                >
+                  <X className="size-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {run.isPending && (

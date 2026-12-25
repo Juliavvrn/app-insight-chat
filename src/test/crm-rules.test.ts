@@ -79,3 +79,42 @@ describe("профиль", () => {
     expect(profileError(form({ account_type: "individual", full_name: "Иванов Иван", inn: "770708389312" }))).toBeNull();
   });
 });
+
+describe("база клиентов из файла", () => {
+  it("выгрузка Битрикс24: несколько телефонов, ИНН из реквизитов", async () => {
+    const { mapClientRows } = await import("@/lib/client-import");
+    const { clients, error } = mapClientRows([
+      ["ID", "Название компании", "Ответственный", "Рабочий телефон", "Мобильный телефон", "Рабочий e-mail", "Реквизит: ИНН"],
+      ["1", "ООО «Ромашка»", "Иванов Иван", "", "+7 900 000-00-00", "info@romashka.ru", "7701234567"],
+      ["2", "ООО «Ромашка»", "Петров", "", "", "", "7701234567"],
+    ]);
+    expect(error).toBeNull();
+    expect(clients).toEqual([
+      { name: "ООО «Ромашка»", name_key: "ромашка", inn: "7701234567", contact_name: "", phone: "+7 900 000-00-00", email: "info@romashka.ru", manager: "Иванов Иван" },
+    ]);
+  });
+  it("список из 1С: заголовок отчёта над таблицей, ИНН числом без первого нуля и запись ИНН/КПП", async () => {
+    const { mapClientRows } = await import("@/lib/client-import");
+    const { clients } = mapClientRows([
+      ["Контрагенты"],
+      [],
+      ["Наименование", "ИНН", "Полное наименование"],
+      ["Лотос АО", 278123456, "Акционерное общество «Лотос»"],
+      ["Вектор ООО", "7701234567/770101001", ""],
+    ]);
+    expect(clients.map((item) => [item.name, item.inn])).toEqual([["Лотос АО", "0278123456"], ["Вектор ООО", "7701234567"]]);
+  });
+  it("вид файла определяется по содержимому, а не по расширению", async () => {
+    const { fileKind } = await import("@/lib/client-import");
+    const bytes = (text: string) => new TextEncoder().encode(text);
+    expect(fileKind(bytes("<meta charset=utf-8><table><tr><td>Название</td></tr></table>"))).toBe("html");
+    expect(fileKind(bytes("Название;ИНН\nРомашка;7701234567"))).toBe("text");
+    expect(fileKind(new Uint8Array([0x50, 0x4b, 3, 4]))).toBe("xlsx");
+    expect(fileKind(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]))).toBe("old-excel");
+  });
+  it("из карточки B2B-Center в изложение идёт только описание закупки", async () => {
+    const { b2bCardText } = await import("@/lib/sources/b2b-detail");
+    const html = "<nav>Поиск Все сервисы</nav><script>var x = 'секрет'</script><h1>Поставка серверов</h1><p>Условия оплаты&nbsp;&mdash; 30 дней</p><div>С этими торгами также смотрят <a>Чужая закупка</a></div>";
+    expect(b2bCardText(html)).toBe("Поставка серверов Условия оплаты — 30 дней");
+  });
+});

@@ -114,8 +114,8 @@ export const syncCrm = createServerFn({ method: "POST" })
     // Одна и та же компания может прийти с разных страниц порции — в одном сохранении она должна быть один раз.
     const clients = uniqueClients(chunk.clients);
     for (let from = 0; from < clients.length; from += 500) {
-      const records = clients.slice(from, from + 500).map((item) => ({ ...item, user_id: context.userId, source: data.provider }));
-      const { error: saveError } = await context.supabase.from("clients").upsert(records, { onConflict: "user_id,name_key,inn" });
+      // Пустое поле в CRM не стирает контакт, который у компании уже сохранён.
+      const { error: saveError } = await context.supabase.rpc("import_clients", { rows: clients.slice(from, from + 500), source_name: data.provider });
       if (saveError) {
         console.error(`[crm:${data.provider}] save`, saveError);
         return fail("Не удалось сохранить компании. Попробуйте ещё раз.");

@@ -6,13 +6,14 @@ import { companyKey } from "./company-name";
 import { MAX_KEYWORDS } from "./niches";
 import { AVAILABLE_PLATFORM_IDS } from "./platforms";
 import { matchKeywords, passesFilter } from "./search-filter";
-import { loadDetails } from "./sources/details.server";
+import { loadCardText, loadDetails } from "./sources/details.server";
 import { searchB2b } from "./sources/b2b.server";
 import { searchMall } from "./sources/mall.server";
 import { searchOnlinecontract } from "./sources/onlinecontract.server";
 import { searchRad } from "./sources/rad.server";
 import { searchTenderGuru } from "./sources/tenderguru.server";
 import type { SourceResult } from "./sources/types";
+import { summarizeTender } from "./tender-summary.server";
 
 const searchInput = z.object({
   platforms: z.array(z.string().max(40)).min(1).max(20),
@@ -124,4 +125,37 @@ export const loadTenderDetails = createServerFn({ method: "POST" })
     const { error: saveError } = await context.supabase.from("tenders").update(patch).eq("id", tender.id);
     if (saveError) throw saveError;
     return { status: result.kind === "found" ? "loaded" : "empty" };
+  });
+
+export type SummaryStatus = "ready" | "unsupported" | "not_found" | "no_text" | "source_failed" | "credits" | "busy" | "failed";
+
+// Готовит краткое изложение закупки по открытой карточке площадки и сохраняет его в тендер.
+export const summarizeTenderCard = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ id: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }): Promise<{ status: SummaryStatus }> => {
+    const { data: tender, error } = await context.supabase
+      .from("tenders")
+      .select("id, platform, url, title, customer, price")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!tender) return { status: "not_found" };
+    let cardText: string | null;
+    try {
+      cardText = await loadCardText(tender.platform, tender.url);
+    } catch (cause) {
+      console.error(`[summary:${tender.platform}]`, cause);
+      return { status: "source_failed" };
+    }
+    if (cardText === null) return { status: "unsupported" };
+    if (cardText.length < 200) return { status: "no_text" };
+    const result = await summarizeTender(tender, cardText);
+    if (!result.ok) return { status: result.reason };
+    const { error: saveError } = await context.supabase
+      .from("tenders")
+      .update({ summary: result.text, summary_at: new Date().toISOString() })
+      .eq("id", tender.id);
+    if (saveError) throw saveError;
+    return { status: "ready" };
   });

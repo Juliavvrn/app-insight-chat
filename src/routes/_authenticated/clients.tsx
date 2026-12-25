@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
-import { mapClientRows, type ClientDraft } from "@/lib/client-import";
+import { CLIENT_FILE_ACCEPT, ClientFileError, readClientFile, saveClients } from "@/lib/client-file";
 import { cleanInn, companyKey } from "@/lib/company-name";
 import { clientsQuery } from "@/lib/data-queries";
 
@@ -27,36 +27,6 @@ export const Route = createFileRoute("/_authenticated/clients")({
   errorComponent: PageError,
   notFoundComponent: PageNotFound,
 });
-
-async function readRows(file: File): Promise<unknown[][]> {
-  if (/\.csv$/i.test(file.name)) {
-    // CSV из Excel и 1С часто сохранён в windows-1251, а не в UTF-8.
-    const bytes = await file.arrayBuffer();
-    let text: string;
-    try {
-      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    } catch {
-      text = new TextDecoder("windows-1251").decode(bytes);
-    }
-    const { default: Papa } = await import("papaparse");
-    return Papa.parse<unknown[]>(text.replace(/^\uFEFF/, ""), { skipEmptyLines: true }).data;
-  }
-  const { readSheet } = await import("read-excel-file/browser");
-  return readSheet(file);
-}
-
-async function saveClients(clients: ClientDraft[]): Promise<number> {
-  let added = 0;
-  for (let start = 0; start < clients.length; start += 500) {
-    const { data, error } = await supabase
-      .from("clients")
-      .upsert(clients.slice(start, start + 500), { onConflict: "user_id,name_key,inn", ignoreDuplicates: true })
-      .select("id");
-    if (error) throw error;
-    added += data.length;
-  }
-  return added;
-}
 
 function ClientsPage() {
   const filter = Route.useLoaderDeps();
@@ -75,16 +45,15 @@ function ClientsPage() {
 
   const upload = useMutation({
     mutationFn: async (file: File) => {
-      const { clients, error } = mapClientRows(await readRows(file));
-      if (error) throw new Error(error);
-      return { added: await saveClients(clients), total: clients.length };
+      const clients = await readClientFile(file);
+      return { added: await saveClients(clients, "file", false), total: clients.length };
     },
     onSuccess: async ({ added, total }) => {
       toast.success(`Компаний в файле: ${total}. Добавлено новых: ${added}.`);
       await refresh();
     },
     onError: (error) =>
-      toast.error(error instanceof Error && /столбец|компании/.test(error.message) ? error.message : "Не удалось прочитать файл. Подойдут Excel (.xlsx) и CSV."),
+      toast.error(error instanceof ClientFileError ? error.message : "Не удалось сохранить компании. Попробуйте ещё раз."),
   });
 
   const add = useMutation({
@@ -92,7 +61,11 @@ function ClientsPage() {
       const name = form.name.trim();
       const name_key = companyKey(name);
       if (!name_key) throw new Error("empty");
-      return saveClients([{ name, name_key, inn: cleanInn(form.inn), contact_name: form.contact_name.trim(), phone: form.phone.trim(), email: form.email.trim(), manager: "" }]);
+      return saveClients(
+        [{ name, name_key, inn: cleanInn(form.inn), contact_name: form.contact_name.trim(), phone: form.phone.trim(), email: form.email.trim(), manager: "" }],
+        "manual",
+        false,
+      );
     },
     onSuccess: async (added) => {
       if (added === 0) toast.info("Такой клиент уже есть в списке");
@@ -122,19 +95,19 @@ function ClientsPage() {
       <section className="rounded-lg border border-border bg-card p-5">
         <h1 className="text-xl font-semibold text-foreground">Ваши клиенты</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Загрузите выгрузку компаний из Битрикс24, amoCRM или 1С в формате Excel или CSV. В первой строке должны быть
-          заголовки: «Название» (обязательно), «ИНН», «Контактное лицо», «Телефон», «Email», «Ответственный». Чтобы компании
-          загружались прямо из вашей системы,{" "}
+          Загрузите список компаний в формате Excel или CSV. В таблице должны быть заголовки столбцов: «Название»
+          (обязательно), «ИНН», «Контактное лицо», «Телефон», «Email», «Ответственный». Выгрузку из Битрикс24, amoCRM или 1С
+          удобнее загрузить на вкладке{" "}
           <Link to="/integrations" className="text-primary hover:underline">
-            подключите CRM или 1С
-          </Link>
-          .
+            «CRM и 1С»
+          </Link>{" "}
+          — там же есть подсказки, как её получить.
         </p>
         <div className="mt-4">
           <input
             ref={fileInput}
             type="file"
-            accept=".xlsx,.csv"
+            accept={CLIENT_FILE_ACCEPT}
             className="hidden"
             aria-label="Файл со списком клиентов"
             onChange={(event) => {

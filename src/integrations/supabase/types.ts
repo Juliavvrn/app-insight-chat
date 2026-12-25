@@ -175,6 +175,51 @@ export type Database = {
         }
         Relationships: []
       }
+      saved_searches: {
+        Row: {
+          active_only: boolean
+          created_at: string
+          exclude_words: string[]
+          id: string
+          keywords: string[]
+          name: string
+          niche: string
+          platforms: string[]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active_only?: boolean
+          created_at?: string
+          exclude_words?: string[]
+          id?: string
+          keywords?: string[]
+          name: string
+          niche?: string
+          platforms?: string[]
+          user_id?: string
+        }
+        Update: {
+          active_only?: boolean
+          created_at?: string
+          exclude_words?: string[]
+          id?: string
+          keywords?: string[]
+          name?: string
+          niche?: string
+          platforms?: string[]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_searches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenders: {
         Row: {
           contact_email: string
@@ -200,6 +245,8 @@ export type Database = {
           region: string
           source_id: string
           status: string
+          summary: string
+          summary_at: string | null
           title: string
           url: string
           user_id: string
@@ -230,6 +277,8 @@ export type Database = {
           region?: string
           source_id: string
           status?: string
+          summary?: string
+          summary_at?: string | null
           title: string
           url?: string
           user_id?: string
@@ -259,6 +308,8 @@ export type Database = {
           region?: string
           source_id?: string
           status?: string
+          summary?: string
+          summary_at?: string | null
           title?: string
           url?: string
           user_id?: string
@@ -287,6 +338,7 @@ export type Database = {
           price: string | null
           published_at: string | null
           region: string | null
+          summary: string | null
           tender_contact_email: string | null
           tender_contact_name: string | null
           tender_contact_phone: string | null
@@ -301,7 +353,10 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      import_clients: {
+        Args: { rows: Json; source_name: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

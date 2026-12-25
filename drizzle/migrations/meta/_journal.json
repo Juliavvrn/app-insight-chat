@@ -22,6 +22,27 @@
       "when": 1798205638513,
       "tag": "0002_profile_details_crm_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798206629169,
+      "tag": "0003_saved_searches_tender_summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798206645979,
+      "tag": "0004_saved_searches_policy_speed",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798206920312,
+      "tag": "0005_import_clients_keep_contacts",
+      "breakpoints": true
     }
   ]
 }
