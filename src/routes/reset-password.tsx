@@ -53,7 +53,7 @@ function ResetPassword() {
         <Link to="/" className="mb-8 flex justify-center">
           <Brand />
         </Link>
-        <div className="rounded-lg border border-border bg-card p-6 shadow-xs">
+        <div className="rounded-2xl bg-card p-6 shadow-soft">
           <h1 className="text-xl font-semibold text-foreground">Новый пароль</h1>
           {ready ? (
             <form onSubmit={submit} className="mt-5 space-y-4">

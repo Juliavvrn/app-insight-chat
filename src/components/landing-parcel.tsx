@@ -54,7 +54,7 @@ function makeLabelTexture(id: number) {
   return texture;
 }
 
-export function ParcelMesh({ id, size = [1.12, 1.12, 1.02], castShadow = true, onActivate }: { id: number; size?: [number, number, number]; castShadow?: boolean; onActivate?: (event: ThreeEvent<PointerEvent>) => void }) {
+export function ParcelMesh({ id, size = [1.12, 1.12, 1.02], castShadow = true, onActivate, register }: { id: number; register?: (mesh: THREE.Mesh | null) => void; size?: [number, number, number]; castShadow?: boolean; onActivate?: (event: ThreeEvent<PointerEvent>) => void }) {
   const texture = useMemo(() => makeLabelTexture(id), [id]);
   const materials = useMemo(() => {
     const side = new THREE.MeshStandardMaterial({ color: "#b86c32", roughness: 0.88 });
@@ -66,7 +66,7 @@ export function ParcelMesh({ id, size = [1.12, 1.12, 1.02], castShadow = true, o
 
   useEffect(() => () => { texture.dispose(); materials.forEach(m => m.dispose()); }, [texture, materials]);
 
-  return <mesh castShadow={castShadow} receiveShadow material={materials} {...(onActivate ? { onPointerDown: onActivate, onPointerOver: onActivate, onPointerMove: onActivate } : {})}>
+  return <mesh {...(register ? { ref: register } : {})} castShadow={castShadow} receiveShadow material={materials} {...(onActivate ? { onPointerDown: onActivate, onPointerOver: onActivate, onPointerMove: onActivate } : {})}>
     <boxGeometry args={size} />
   </mesh>;
 }

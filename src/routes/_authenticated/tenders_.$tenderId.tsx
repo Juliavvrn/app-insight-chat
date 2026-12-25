@@ -104,7 +104,7 @@ function TenderCard() {
         Ко всем тендерам
       </Link>
 
-      <header className="rounded-lg border border-border bg-card p-5">
+      <header className="rounded-2xl bg-card shadow-soft p-5">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <Badge variant="secondary">{platformTitle(tender.platform)}</Badge>
           <span>№ {tender.source_id}</span>
@@ -127,7 +127,7 @@ function TenderCard() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="space-y-5">
-          <section className="rounded-lg border border-border bg-card p-5">
+          <section className="rounded-2xl bg-card shadow-soft p-5">
             <h2 className="text-base font-semibold text-foreground">Закупка</h2>
             <dl className="mt-3 grid gap-4 sm:grid-cols-2">
               <Field label="Цена" value={tender.price} />
@@ -143,7 +143,7 @@ function TenderCard() {
           </section>
 
           {canLoadDetails && (
-            <section className="rounded-lg border border-border bg-card p-5" aria-label="Кратко о закупке">
+            <section className="rounded-2xl bg-card shadow-soft p-5" aria-label="Кратко о закупке">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-base font-semibold text-foreground">Кратко о закупке</h2>
                 <Button variant="outline" size="sm" disabled={summary.isPending} onClick={() => summary.mutate({ data: { id: tender.id } })}>
@@ -167,7 +167,7 @@ function TenderCard() {
             </section>
           )}
 
-          <section className="rounded-lg border border-border bg-card p-5">
+          <section className="rounded-2xl bg-card shadow-soft p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-base font-semibold text-foreground">Заказчик</h2>
               {canLoadDetails && (
@@ -200,7 +200,7 @@ function TenderCard() {
         </div>
 
         <div className="space-y-5">
-          <section className="rounded-lg border border-border bg-highlight-soft p-5">
+          <section className="rounded-2xl border border-border bg-highlight-soft p-5">
             <h2 className="text-base font-semibold text-foreground">Действующий клиент</h2>
             {matches.length === 0 ? (
               <p className="mt-2 text-sm text-muted-foreground">Среди ваших клиентов заказчик не найден.</p>
@@ -236,7 +236,7 @@ function TenderCard() {
             )}
           </section>
 
-          <section className="rounded-lg border border-border bg-card p-5">
+          <section className="rounded-2xl bg-card shadow-soft p-5">
             <Label htmlFor="note" className="text-base font-semibold">
               Заметка
             </Label>

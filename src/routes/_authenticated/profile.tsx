@@ -65,7 +65,7 @@ function ProfilePage() {
         </p>
       </div>
       <form
-        className="space-y-6 rounded-lg border border-border bg-card p-5"
+        className="space-y-6 rounded-2xl bg-card shadow-soft p-5"
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
           const reason = profileError(form);

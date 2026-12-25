@@ -155,7 +155,7 @@ function SearchPanel() {
   }
 
   return (
-    <form onSubmit={submit} className="rounded-lg border border-border bg-card p-5">
+    <form onSubmit={submit} className="rounded-2xl bg-card shadow-soft p-5">
       <h1 className="text-xl font-semibold text-foreground">Поиск тендеров</h1>
       <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <fieldset>
@@ -358,14 +358,14 @@ function TenderTable() {
   }
 
   return (
-    <section className="rounded-lg border border-border bg-card">
+    <section className="rounded-2xl bg-card shadow-soft">
       <div className="flex flex-wrap items-end gap-3 border-b border-border p-4">
         <div className="mr-auto">
           <h2 className="text-lg font-semibold text-foreground">Найденные тендеры</h2>
           <p className="text-sm text-muted-foreground">Всего: {data.total}</p>
         </div>
         <form
-          className="flex gap-2"
+          className="flex w-full min-w-0 gap-2 sm:w-auto"
           onSubmit={(event) => {
             event.preventDefault();
             void navigate({ to: ".", search: (prev) => ({ ...prev, q: text.trim() || undefined, page: 1 }) });
@@ -374,7 +374,7 @@ function TenderTable() {
           <Input
             aria-label="Поиск по названию или заказчику"
             placeholder="Название или заказчик"
-            className="w-56"
+            className="min-w-0 flex-1 sm:w-56 sm:flex-none"
             value={text}
             onChange={(e) => setText(e.target.value)}
           />

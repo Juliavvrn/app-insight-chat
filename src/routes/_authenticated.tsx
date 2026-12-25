@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { LogOut } from "lucide-react";
+import { Handshake, LogOut, Plug, Search, UserRound, Users } from "lucide-react";
 
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
@@ -19,11 +19,11 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 const NAV = [
-  { to: "/tenders", label: "Тендеры" },
-  { to: "/clients", label: "Клиенты" },
-  { to: "/matches", label: "Совпадения" },
-  { to: "/integrations", label: "CRM и 1С" },
-  { to: "/profile", label: "Профиль" },
+  { to: "/tenders", label: "Тендеры", icon: Search },
+  { to: "/clients", label: "Клиенты", icon: Users },
+  { to: "/matches", label: "Совпадения", icon: Handshake },
+  { to: "/integrations", label: "CRM и 1С", icon: Plug },
+  { to: "/profile", label: "Профиль", icon: UserRound },
 ] as const;
 
 function CabinetLayout() {
@@ -42,36 +42,61 @@ function CabinetLayout() {
   }, [navigate, queryClient]);
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-          <Link to="/tenders">
-            <Brand />
-          </Link>
-          <nav className="flex flex-wrap items-center gap-1">
-            {NAV.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                activeProps={{ className: "bg-accent text-accent-foreground" }}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex min-w-0 items-center gap-3">
-            <span className="hidden truncate text-sm text-muted-foreground sm:block">{userEmail}</span>
-            <Button variant="outline" size="sm" onClick={() => void supabase.auth.signOut()}>
-              <LogOut />
-              Выйти
-            </Button>
-          </div>
+    <div className="min-h-screen bg-background pb-28 md:pb-10">
+      <header className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-4 px-4 pt-5 sm:px-6 md:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <Link to="/tenders" className="flex min-w-0 items-center gap-3" aria-label="Клиентендер — к тендерам">
+          <Brand compact />
+        </Link>
+        <nav aria-label="Разделы кабинета" className="hidden justify-self-center rounded-full bg-card p-1 shadow-soft md:flex">
+          {NAV.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground lg:px-4"
+              activeProps={{ className: "bg-primary !text-primary-foreground" }}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="flex min-w-0 items-center gap-3 justify-self-end">
+          <span className="hidden max-w-48 truncate text-sm text-muted-foreground xl:block">{userEmail}</span>
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className="bg-card shadow-soft"
+            aria-label="Выйти"
+            title="Выйти"
+            onClick={() => void supabase.auth.signOut()}
+          >
+            <LogOut />
+          </Button>
+        </div>
+        <div className="col-span-full min-w-0">
+          <p className="truncate text-lg font-semibold tracking-tight text-foreground">Здравствуйте, {userEmail.split("@")[0] || "коллега"}</p>
+          <p className="font-serif text-base italic text-muted-foreground">С кем работаем сегодня?</p>
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <Outlet />
       </main>
+      <nav
+        aria-label="Разделы кабинета"
+        className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] items-center gap-0.5 rounded-full bg-card p-1 shadow-soft ring-1 ring-border md:hidden"
+      >
+        {NAV.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            aria-label={item.label}
+            className="group flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted-foreground"
+            activeProps={{ className: "bg-primary !text-primary-foreground", "data-active": "true" }}
+          >
+            <item.icon className="size-4 shrink-0" />
+            <span className="hidden group-data-[active=true]:inline">{item.label}</span>
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }

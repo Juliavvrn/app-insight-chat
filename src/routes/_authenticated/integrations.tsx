@@ -156,7 +156,7 @@ function ProviderCard({ info, count, connection }: { info: CrmProviderInfo; coun
   const busy = connect.isPending || sync.isPending || disconnect.isPending || upload.isPending;
 
   return (
-    <section className="flex flex-col rounded-lg border border-border bg-card p-5" aria-label={info.title}>
+    <section className="flex flex-col rounded-2xl bg-card shadow-soft p-5" aria-label={info.title}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-foreground">{info.title}</h2>
         {connection ? <Badge>Подключено</Badge> : <Badge variant="outline">Не подключено</Badge>}

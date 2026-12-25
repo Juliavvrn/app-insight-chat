@@ -92,7 +92,7 @@ function ClientsPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-border bg-card p-5">
+      <section className="rounded-2xl bg-card shadow-soft p-5">
         <h1 className="text-xl font-semibold text-foreground">Ваши клиенты</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Загрузите список компаний в формате Excel или CSV. В таблице должны быть заголовки столбцов: «Название»
@@ -154,7 +154,7 @@ function ClientsPage() {
         </form>
       </section>
 
-      <section className="rounded-lg border border-border bg-card">
+      <section className="rounded-2xl bg-card shadow-soft">
         <div className="flex flex-wrap items-end gap-3 border-b border-border p-4">
           <div className="mr-auto">
             <h2 className="text-lg font-semibold text-foreground">Список клиентов</h2>
