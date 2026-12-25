@@ -1,0 +1,84 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { companyKey } from "./company-name";
+import { MAX_KEYWORDS } from "./niches";
+import { AVAILABLE_PLATFORM_IDS } from "./platforms";
+import { matchKeywords, passesFilter } from "./search-filter";
+import { searchB2b } from "./sources/b2b.server";
+import { searchOnlinecontract } from "./sources/onlinecontract.server";
+import { searchTenderGuru } from "./sources/tenderguru.server";
+import type { SourceResult } from "./sources/types";
+
+const searchInput = z.object({
+  platforms: z.array(z.string().max(40)).min(1).max(20),
+  keywords: z.array(z.string().trim().min(2).max(120)).min(1).max(MAX_KEYWORDS),
+  excludeWords: z.array(z.string().trim().max(80)).max(30),
+  dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  activeOnly: z.boolean(),
+  niche: z.string().max(80),
+});
+
+export type PlatformReport = { platform: string; found: number; saved: number; added: number; errors: string[] };
+
+const SOURCES: Record<string, (keywords: string[]) => Promise<SourceResult>> = {
+  b2b: searchB2b,
+  tenderguru: searchTenderGuru,
+  onlinecontract: searchOnlinecontract,
+};
+
+export const runTenderSearch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => searchInput.parse(data))
+  .handler(async ({ data, context }): Promise<{ reports: PlatformReport[] }> => {
+    const platforms = data.platforms.filter((id) => AVAILABLE_PLATFORM_IDS.includes(id));
+    const now = new Date();
+    const reports = await Promise.all(
+      platforms.map(async (platform): Promise<PlatformReport> => {
+        const search = SOURCES[platform];
+        if (!search) return { platform, found: 0, saved: 0, added: 0, errors: ["поиск по площадке пока не подключён"] };
+        let result: SourceResult;
+        try {
+          result = await search(data.keywords);
+        } catch (error) {
+          console.error(`[search:${platform}]`, error);
+          return { platform, found: 0, saved: 0, added: 0, errors: ["площадка не ответила"] };
+        }
+        const accepted = result.rows.filter((row) =>
+          passesFilter(row, { dateFrom: data.dateFrom, activeOnly: data.activeOnly, excludeWords: data.excludeWords, now }),
+        );
+        if (accepted.length === 0) return { platform, found: result.rows.length, saved: 0, added: 0, errors: result.errors };
+        const records = accepted.map((row) => {
+          const matched = matchKeywords(row.title, data.keywords);
+          return {
+            user_id: context.userId,
+            platform: row.platform,
+            source_id: row.sourceId,
+            title: row.title,
+            customer: row.customer,
+            customer_key: companyKey(row.customer),
+            price: row.price,
+            region: row.region,
+            published_at: row.publishedAt,
+            deadline_at: row.deadlineAt,
+            url: row.url,
+            status: row.status,
+            niche: data.niche,
+            matched_keywords: matched.length > 0 ? matched : [row.searchTerm],
+            description: row.description,
+          };
+        });
+        const { data: inserted, error } = await context.supabase
+          .from("tenders")
+          .upsert(records, { onConflict: "user_id,platform,source_id", ignoreDuplicates: true })
+          .select("id");
+        if (error) {
+          console.error(`[search:${platform}] save`, error);
+          return { platform, found: result.rows.length, saved: 0, added: 0, errors: [...result.errors, "не удалось сохранить результаты"] };
+        }
+        return { platform, found: result.rows.length, saved: accepted.length, added: inserted?.length ?? 0, errors: result.errors };
+      }),
+    );
+    return { reports };
+  });

@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Архитектура (Тендер Монитор)
+
+- Поиск по площадкам — отдельный модуль на площадку в `src/lib/sources/<имя>.server.ts`, возвращает `SourceResult`; регистрация в `SOURCES` (`src/lib/tenders.functions.ts`) и в `src/lib/platforms.ts`. Почему: площадки меняются независимо, поломка одной не трогает остальные.
+- Площадка без рабочего коннектора остаётся в `platforms.ts` с `available: false` и причиной. Почему: пользователь видит честный статус, а не пустую выдачу.
+- Сопоставление тендеров с клиентами — только по ключу `companyKey()` (`src/lib/company-name.ts`), записанному в `tenders.customer_key` и `clients.name_key`; совпадения читаются из представления `tender_client_matches`. Почему: одно правило нормализации для обеих сторон.
+- Данные кабинета читаются в браузере клиентом Lovable Cloud под правилами доступа строк; раздел `_authenticated` работает без серверной отрисовки, так как сессия хранится в браузере.
+- Интерфейс и сообщения — на русском.
