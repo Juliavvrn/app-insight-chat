@@ -1,0 +1,34 @@
+{
+  "source": "klientender-site.zip",
+  "scope": "Homepage presentation only; existing account and cabinet services are preserved",
+  "capabilities": [
+    {
+      "capability": "Homepage sections, responsive design, FAQ",
+      "source": "app/page.tsx and app/globals.css",
+      "outcome": "Adapt to existing TanStack homepage with isolated styles",
+      "status": "verified",
+      "next_action": null
+    },
+    {
+      "capability": "Interactive parcel stack and conveyor",
+      "source": "components/BoxScene.tsx and ConveyorBelt.tsx",
+      "outcome": "Client-only scenes with accessible entry bypass and motion controls",
+      "status": "verified",
+      "next_action": null
+    },
+    {
+      "capability": "Demo account form",
+      "source": "app/page.tsx handleAuth",
+      "outcome": "Replace demonstration with links to existing working account screen; preserve account types and providers",
+      "status": "verified",
+      "next_action": null
+    },
+    {
+      "capability": "Database, users, providers, private cabinet",
+      "source": "Existing Lovable application; none bundled in archive",
+      "outcome": "Unchanged",
+      "status": "preserved",
+      "next_action": null
+    }
+  ]
+}
